@@ -1,0 +1,777 @@
+/*
+ * IBM PC emulator on the Raspberry Pi 5.
+ *
+ * The Pi's side (window, sound, keyboard, setup screen, web page, console,
+ * settings, the data folder) is the shared runtime in ../rpi5emu, the
+ * machine esp32pc's; this file plugs the PC into it, as esp32pc's
+ * main/main.c does on the boards (and mostly is that file): memory,
+ * settings, the keyboard map, the disk drives, status.
+ */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <strings.h>
+#include <pthread.h>
+#include <semaphore.h>
+#include <sys/stat.h>
+#include <time.h>
+#include <unistd.h>
+#include "emu/log.h"
+#include "emu/console.h"
+#include "emu/emu.h"
+#include "pc.h"
+#include "pcfiles_js.h"
+#include "settings.h"
+#include "x86.h"
+
+static const char *TAG = "main";
+
+static pc_config_t s_cfg;
+static uint32_t s_ram_bytes;        /* reserved */
+static uint32_t s_table_pages;
+
+/* ---- Memory: the PC's memory and the CPU's page table, as on the Tab5:
+ * the AT's most (16 MB), so no setting needs more. The table: the CPU looks
+ * there when a segment changes and on the way to the bus, not at each
+ * access.
+ */
+#define RESERVE_EXT_KB  15360
+
+static void *alloc_table(uint32_t pages)
+{
+    return malloc(pages * sizeof(uintptr_t));
+}
+
+static void *alloc_ram(uint32_t bytes)
+{
+    void *p = NULL;
+    return posix_memalign(&p, 4096, (bytes + 4095) & ~4095u) == 0 ? p : NULL;
+}
+
+static void reserve_memory(void)
+{
+    settings_load();
+    uint32_t ext = settings.cpu == X86_80286 ? RESERVE_EXT_KB : 0;
+    s_ram_bytes = PC_RAM_BYTES(ext);
+    s_cfg.ram = alloc_ram(s_ram_bytes);
+    s_table_pages = X86_PAGES;
+    s_cfg.page_table = alloc_table(s_table_pages);
+    EMU_LOGI(TAG, "RAM %u KB %s", (unsigned)(s_ram_bytes >> 10), s_cfg.ram ? "ok" : "MISSING");
+}
+
+/* ---- The picture: each frame's card memory copied by a thread of its own
+ * (the boards' task on core 0) ---- */
+
+static pthread_t s_copier;
+static bool s_copier_running;
+static sem_t s_copy_wanted;
+
+static void *copier_thread(void *arg)
+{
+    (void)arg;
+    for (;;) {
+        while (sem_wait(&s_copy_wanted) != 0) {
+        }
+        int extra;
+        while (sem_getvalue(&s_copy_wanted, &extra) == 0 && extra > 0 && sem_trywait(&s_copy_wanted) == 0) {
+        }
+        pc_copy_picture();
+    }
+    return NULL;
+}
+
+static void picture_ready(void)
+{
+    int pending;
+    if (sem_getvalue(&s_copy_wanted, &pending) == 0 && pending == 0) {
+        sem_post(&s_copy_wanted);
+    }
+}
+
+/* ---- Starting ---- */
+
+/* The presenter and the console's screenshots draw lines at once */
+static pthread_mutex_t s_render_mutex = PTHREAD_MUTEX_INITIALIZER;
+
+static void render_lock(bool take)
+{
+    if (take) {
+        pthread_mutex_lock(&s_render_mutex);
+    } else {
+        pthread_mutex_unlock(&s_render_mutex);
+    }
+}
+
+/* ---- LPT1's printer: PRINTER.TXT in the disks' folder ----
+ *
+ * The emulation puts the bytes in a ring; once a second they're added to
+ * the file (core 0: the card's writes would hold up the emulation). The
+ * printer is busy while the ring is full: 16 KB a second at most.
+ */
+#define PRINTER_RING    16384
+
+static uint8_t *s_printer_ring;
+static volatile uint32_t s_printer_head, s_printer_tail;
+static uint32_t s_printed;
+
+static bool printer(uint8_t byte)
+{
+    uint32_t head = s_printer_head;
+    if (head - __atomic_load_n(&s_printer_tail, __ATOMIC_ACQUIRE) >= PRINTER_RING) {
+        return false;
+    }
+    s_printer_ring[head % PRINTER_RING] = byte;
+    __atomic_store_n(&s_printer_head, head + 1, __ATOMIC_RELEASE);
+    return true;
+}
+
+static void every_second(void)
+{
+    uint32_t head = __atomic_load_n(&s_printer_head, __ATOMIC_ACQUIRE), tail = s_printer_tail;
+    if (head == tail) {
+        return;
+    }
+    char path[160];
+    snprintf(path, sizeof(path), "%s/PRINTER.TXT", disks_folder());
+    FILE *f = fopen(path, "ab");
+    while (f && tail != head) {
+        uint32_t at = tail % PRINTER_RING, n = head - tail;
+        n = n < PRINTER_RING - at ? n : PRINTER_RING - at;
+        fwrite(s_printer_ring + at, 1, n, f);
+        tail += n;
+    }
+    if (f) {
+        fclose(f);
+    }
+    s_printed += tail - s_printer_tail;
+    __atomic_store_n(&s_printer_tail, head, __ATOMIC_RELEASE);
+}
+
+static bool start(void)
+{
+    bool at = settings.cpu == X86_80286;
+    uint32_t ext = at ? settings.ext_kb : 0;
+    if (s_cfg.ram == NULL || PC_RAM_BYTES(ext) > s_ram_bytes) {
+        /* more than was reserved (the boards restart into it) */
+        free(s_cfg.ram);
+        s_ram_bytes = PC_RAM_BYTES(ext);
+        s_cfg.ram = alloc_ram(s_ram_bytes);
+        if (s_cfg.ram == NULL) {
+            emu_set_message("Not enough memory for the PC.");
+            return false;
+        }
+    }
+    if (PC_PAGES(at ? PC_AT : PC_XT) > s_table_pages) {
+        void *t = alloc_table(X86_PAGES);
+        if (t) {
+            free(s_cfg.page_table);
+            s_cfg.page_table = t;
+            s_table_pages = X86_PAGES;
+        }
+    }
+    if (s_cfg.page_table == NULL || PC_PAGES(at ? PC_AT : PC_XT) > s_table_pages) {
+        emu_set_message("Not enough memory for the PC.");
+        return false;
+    }
+    s_cfg.board = at ? PC_AT : PC_XT;
+    s_cfg.cpu = settings.cpu;
+    s_cfg.cpu_hz = settings.khz == 4772 ? 4772727 : settings.khz * 1000u;
+    s_cfg.fpu = settings.fpu != 0;
+    s_cfg.video = settings.video;
+    s_cfg.conv_kb = settings.ram_kb;
+    s_cfg.ext_kb = ext;
+    if (!s_copier_running && sem_init(&s_copy_wanted, 0, 0) == 0 &&
+        pthread_create(&s_copier, NULL, copier_thread, NULL) == 0) {
+        pthread_detach(s_copier);
+        s_copier_running = true;
+    }
+    s_cfg.picture_ready = s_copier_running ? picture_ready : NULL;
+    s_cfg.render_lock = render_lock;
+    if (s_printer_ring == NULL && disks_ready()) {
+        s_printer_ring = malloc(PRINTER_RING);
+    }
+    s_cfg.printer = s_printer_ring ? printer : NULL;
+    if (!pc_init(&s_cfg)) {
+        emu_set_message("The PC could not be set up: see the log.");
+        return false;
+    }
+    return true;
+}
+
+static void screen_mode(emu_screen_t *mode)
+{
+    pc_screen_size(&mode->width, &mode->height);
+    mode->hz = pc_screen_hz();
+}
+
+/* ---- Keyboard ----
+ *
+ * HID keyboard usages 0x00-0x67 to scan code set 1 (US positions; 0xE0xx
+ * the 101-key keyboard's extended keys, which the XT's keyboard sends as
+ * its keypad's and main block's)
+ */
+static const uint16_t usage_to_pc[0x68] = {
+    [0x04] = 0x1E, [0x05] = 0x30, [0x06] = 0x2E, [0x07] = 0x20,     /* a b c d */
+    [0x08] = 0x12, [0x09] = 0x21, [0x0A] = 0x22, [0x0B] = 0x23,     /* e f g h */
+    [0x0C] = 0x17, [0x0D] = 0x24, [0x0E] = 0x25, [0x0F] = 0x26,     /* i j k l */
+    [0x10] = 0x32, [0x11] = 0x31, [0x12] = 0x18, [0x13] = 0x19,     /* m n o p */
+    [0x14] = 0x10, [0x15] = 0x13, [0x16] = 0x1F, [0x17] = 0x14,     /* q r s t */
+    [0x18] = 0x16, [0x19] = 0x2F, [0x1A] = 0x11, [0x1B] = 0x2D,     /* u v w x */
+    [0x1C] = 0x15, [0x1D] = 0x2C,                                   /* y z */
+    [0x1E] = 0x02, [0x1F] = 0x03, [0x20] = 0x04, [0x21] = 0x05,     /* 1 2 3 4 */
+    [0x22] = 0x06, [0x23] = 0x07, [0x24] = 0x08, [0x25] = 0x09,     /* 5 6 7 8 */
+    [0x26] = 0x0A, [0x27] = 0x0B,                                   /* 9 0 */
+    [0x28] = 0x1C,      /* Enter */
+    [0x29] = 0x01,      /* Escape */
+    [0x2A] = 0x0E,      /* Backspace */
+    [0x2B] = 0x0F,      /* Tab */
+    [0x2C] = 0x39,      /* Space */
+    [0x2D] = 0x0C,      /* - */
+    [0x2E] = 0x0D,      /* = */
+    [0x2F] = 0x1A,      /* [ */
+    [0x30] = 0x1B,      /* ] */
+    [0x31] = 0x2B,      /* \ */
+    [0x32] = 0x2B,      /* non-US # */
+    [0x33] = 0x27,      /* ; */
+    [0x34] = 0x28,      /* ' */
+    [0x35] = 0x29,      /* ` */
+    [0x36] = 0x33,      /* , */
+    [0x37] = 0x34,      /* . */
+    [0x38] = 0x35,      /* / */
+    [0x39] = 0x3A,      /* Caps Lock */
+    [0x3A] = 0x3B, [0x3B] = 0x3C, [0x3C] = 0x3D, [0x3D] = 0x3E,     /* F1-F4 */
+    [0x3E] = 0x3F, [0x3F] = 0x40, [0x40] = 0x41, [0x41] = 0x42,     /* F5-F8 */
+    [0x42] = 0x43, [0x43] = 0x44, [0x44] = 0x57, [0x45] = 0x58,     /* F9-F12 */
+    [0x46] = 0xE037,    /* Print Screen */
+    [0x47] = 0x46,      /* Scroll Lock */
+    [0x49] = 0xE052,    /* Insert */
+    [0x4A] = 0xE047,    /* Home */
+    [0x4B] = 0xE049,    /* Page Up */
+    [0x4C] = 0xE053,    /* Delete */
+    [0x4D] = 0xE04F,    /* End */
+    [0x4E] = 0xE051,    /* Page Down */
+    [0x4F] = 0xE04D,    /* Right */
+    [0x50] = 0xE04B,    /* Left */
+    [0x51] = 0xE050,    /* Down */
+    [0x52] = 0xE048,    /* Up */
+    [0x53] = 0x45,      /* Num Lock */
+    [0x54] = 0xE035,    /* keypad / */
+    [0x55] = 0x37,      /* keypad * */
+    [0x56] = 0x4A,      /* keypad - */
+    [0x57] = 0x4E,      /* keypad + */
+    [0x58] = 0xE01C,    /* keypad Enter */
+    [0x59] = 0x4F, [0x5A] = 0x50, [0x5B] = 0x51,                    /* keypad 1 2 3 */
+    [0x5C] = 0x4B, [0x5D] = 0x4C, [0x5E] = 0x4D,                    /* keypad 4 5 6 */
+    [0x5F] = 0x47, [0x60] = 0x48, [0x61] = 0x49,                    /* keypad 7 8 9 */
+    [0x62] = 0x52,      /* keypad 0 */
+    [0x63] = 0x53,      /* keypad . */
+    [0x64] = 0x2B,      /* non-US \ (left of Z) */
+};
+
+/* Modifier usages $E0-$E7: LCtrl LShift LAlt LGUI RCtrl RShift RAlt RGUI
+ * (the PC's keyboards had no GUI keys: nothing)
+ */
+static const uint16_t modifier_to_pc[8] = { 0x1D, 0x2A, 0x38, 0, 0xE01D, 0x36, 0xE038, 0 };
+
+static void hid_key(uint8_t usage, bool pressed)
+{
+    uint16_t code = 0;
+    if (usage >= 0xE0 && usage <= 0xE7) {
+        code = modifier_to_pc[usage - 0xE0];
+    } else if (usage < sizeof(usage_to_pc) / sizeof(usage_to_pc[0])) {
+        code = usage_to_pc[usage];
+    }
+    if (code) {
+        pc_key(code, pressed);
+    }
+}
+
+/* ---- The mouse on COM1: the Bluetooth one, touch as a touchpad ---- */
+
+static void hid_mouse(int dx, int dy, uint8_t buttons)
+{
+    pc_mouse(dx, dy, buttons & 3);
+}
+
+/* The touch screen as a touchpad (the runtime's): its moves in the
+ * picture's pixels as mickeys of a 640 x 400 screen, the fractions kept
+ */
+static void touchpad(int dx, int dy, uint8_t buttons)
+{
+    static int fx, fy;
+    int w, h;
+    pc_screen_size(&w, &h);
+    fx += dx * 640;
+    fy += dy * 400;
+    int mx = fx / w, my = fy / h;
+    fx -= mx * w;
+    fy -= my * h;
+    pc_mouse(mx, my, buttons);
+}
+
+/* ---- Setup screen choices ----
+ *
+ * Machine: the PC/XT and PC/AT (choosing one sets the others to its
+ * defaults); Processor: the machine's; Coprocessor: off or on (the 8087,
+ * the 287); Video; Memory: the processor's. The BIOS is the built-in one
+ * (a real ROM would come with the firmware: pc_config_t.bios_rom).
+ */
+enum { CHOICE_MACHINE, CHOICE_PROCESSOR, CHOICE_FPU, CHOICE_VIDEO, CHOICE_MEMORY, CHOICES };
+
+static const char *const machine_names[] = { "PC/XT", "PC/AT", "" };
+static const char *const fpu_names[] = { "Off", "On", "" };
+static const char *const video_names[] = { "CGA", "Hercules", "EGA", "VGA", "" };
+
+static int machine_get(void)
+{
+    return settings.machine;
+}
+
+static void machine_set(int i)
+{
+    if (i >= MACHINE_XT && i <= MACHINE_AT && i != settings.machine) {
+        settings_defaults(i);
+        settings_save();
+    }
+}
+
+static int fpu_get(void)
+{
+    return settings.fpu != 0;
+}
+
+static void fpu_set(int i)
+{
+    if (i == 0 || i == 1) {
+        settings.fpu = (uint8_t)i;
+        settings_save();
+    }
+}
+
+static int processor_get(void)
+{
+    int n;
+    const processor_t *p = settings_processors(settings.machine, &n);
+    for (int i = 0; i < n; i++) {
+        if (p[i].cpu == settings.cpu && p[i].khz == settings.khz) {
+            return i;
+        }
+    }
+    return 0;
+}
+
+static void processor_set(int i)
+{
+    int n;
+    const processor_t *p = settings_processors(settings.machine, &n);
+    if (i >= 0 && i < n) {
+        bool was_286 = settings.cpu == X86_80286;
+        settings.cpu = p[i].cpu;
+        settings.khz = p[i].khz;
+        if (was_286 != (settings.cpu == X86_80286)) {
+            settings.ram_kb = 640;                 /* the other memory row */
+            settings.ext_kb = settings.cpu == X86_80286 ? 1024 : 0;
+        }
+        settings_save();
+    }
+}
+
+/* (the row's order is pc_video_t's) */
+static int video_get(void)
+{
+    return settings.video <= PC_VGA ? settings.video : 0;
+}
+
+static void video_set(int i)
+{
+    if (i >= PC_CGA && i <= PC_VGA) {
+        settings.video = (uint8_t)i;
+        settings_save();
+    }
+}
+
+static int memory_get(void)
+{
+    int n;
+    const memory_t *m = settings_memories(settings.cpu, &n);
+    for (int i = 0; i < n; i++) {
+        if (m[i].ram_kb == settings.ram_kb && m[i].ext_kb == settings.ext_kb) {
+            return i;
+        }
+    }
+    return n - 1;
+}
+
+static void memory_set(int i)
+{
+    int n;
+    const memory_t *m = settings_memories(settings.cpu, &n);
+    if (i >= 0 && i < n) {
+        settings.ram_kb = m[i].ram_kb;
+        settings.ext_kb = m[i].ext_kb;
+        settings_save();
+    }
+}
+
+/* The Processor and Memory rows' buttons follow the machine and processor */
+static const char *s_processor_names[5], *s_memory_names[5];
+
+static const char *const *choice_names(int i)
+{
+    int n;
+    if (i == CHOICE_PROCESSOR) {
+        const processor_t *p = settings_processors(settings.machine, &n);
+        for (int k = 0; k < n; k++) {
+            s_processor_names[k] = p[k].name;
+        }
+        s_processor_names[n] = "";
+        return s_processor_names;
+    }
+    if (i == CHOICE_MEMORY) {
+        const memory_t *m = settings_memories(settings.cpu, &n);
+        for (int k = 0; k < n; k++) {
+            s_memory_names[k] = m[k].name;
+        }
+        s_memory_names[n] = "";
+        return s_memory_names;
+    }
+    return NULL;
+}
+
+static const char *const default_names[] = { "-", "" };
+
+static const emu_choice_t choices[CHOICES] = {
+    { "Machine", machine_names, machine_get, machine_set, false },
+    { "Processor", default_names, processor_get, processor_set, false },
+    { "Coprocessor", fpu_names, fpu_get, fpu_set, false },
+    { "Video", video_names, video_get, video_set, false },
+    { "Memory", default_names, memory_get, memory_set, false },
+};
+
+/* ---- Disks: two floppy drives, two hard disks ---- */
+
+#define DRIVES      (PC_FLOPPIES + PC_HARD_DISKS)
+#define MB(n)       ((uint32_t)(n) * 1024 * 1024 / 516096 * 516096)    /* whole cylinders */
+
+static const char *const extensions[] = { ".img", ".ima", ".vfd", ".flp", ".hdd", ".vhd", NULL };
+static const char *const drive_names[DRIVES] = { "A:", "B:", "C:", "D:" };
+static const disks_size_t sizes[] = {
+    { 1474560, "1.44 MB floppy (3.5\")" },
+    { 737280, "720 KB floppy (3.5\")" },
+    { 1228800, "1.2 MB floppy (5.25\")" },
+    { 368640, "360 KB floppy (5.25\")" },
+    { MB(10), "10 MB hard disk (FAT12: DOS 2 and later)" },
+    { MB(20), "20 MB hard disk (FAT16: DOS 3 and later)" },
+    { MB(32), "32 MB hard disk (FAT16: DOS 3.3 and later)" },
+    { MB(64), "64 MB hard disk (FAT16: DOS 4 and later)" },
+    { MB(128), "128 MB hard disk (FAT16: DOS 4 and later)" },
+};
+
+/* A hard disk: .hdd, .vhd, an .img too big for a floppy, or a folder ("NAME/") */
+static bool hd_name(const char *name)
+{
+    size_t n = strlen(name);
+    if (n > 4 && (!strcasecmp(name + n - 4, ".hdd") || !strcasecmp(name + n - 4, ".vhd"))) {
+        return true;
+    }
+    if (n > 1 && name[n - 1] == '/') {
+        return true;
+    }
+    if (n > 4 && !strcasecmp(name + n - 4, ".img")) {
+        char path[160];
+        struct stat st;
+        snprintf(path, sizeof(path), "%s/%s", disks_folder(), name);
+        return stat(path, &st) == 0 && st.st_size > 2880 * 1024;
+    }
+    return false;
+}
+
+static bool disk_accepts(int drive, const char *name)
+{
+    return (drive >= PC_FLOPPIES) == hd_name(name);
+}
+
+static uint32_t disk_default_size(int drive)
+{
+    return drive >= PC_FLOPPIES ? MB(32) : 1474560;
+}
+
+static const char *disk_extension_for(uint32_t bytes)
+{
+    return bytes > 2880 * 1024 ? ".hdd" : ".img";
+}
+
+/* Free space, for the web page: a disk's FAT counted where its image is
+ * safe to read, at insert (the emulation is paused then) and on the
+ * emulation task a second after the drive's last write (each one is
+ * flushed); folders have no figure
+ */
+typedef struct {
+    volatile bool known;
+    volatile uint64_t free, size;
+    uint32_t writes;                /* the drive's write count when counted */
+    bool waiting;                   /* written since: once the writes stop */
+} space_t;
+
+static space_t s_space[DRIVES];
+
+static void space_count(int drive)
+{
+    pc_status_t s;
+    pc_get_status(&s);
+    s_space[drive].writes = s.writes[drive];
+    s_space[drive].waiting = false;
+    uint64_t f = 0, size = 0;
+    bool known = pc_disk_space(drive, &f, &size);
+    s_space[drive].known = false;
+    s_space[drive].free = f;
+    s_space[drive].size = size;
+    s_space[drive].known = known;
+}
+
+/* The figures for the web page: the size, 0 if not known */
+static uint64_t space_get(int drive, uint64_t *free_bytes)
+{
+    *free_bytes = s_space[drive].free;
+    uint64_t size = s_space[drive].size;
+    return s_space[drive].known ? size : 0;
+}
+
+static void run_frame(void)
+{
+    static int64_t last;
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    int64_t now = (int64_t)ts.tv_sec * 1000000 + ts.tv_nsec / 1000;
+    if (now - last >= 1000000) {
+        last = now;
+        pc_status_t s;
+        pc_get_status(&s);
+        for (int d = 0; d < DRIVES; d++) {
+            if (s.writes[d] != s_space[d].writes) {
+                s_space[d].writes = s.writes[d];
+                s_space[d].waiting = true;      /* (the next second, if it stays so) */
+            } else if (s_space[d].waiting) {
+                space_count(d);
+            }
+        }
+    }
+    pc_run_frame();
+}
+
+static bool disk_insert(int drive, const char *path)
+{
+    bool ok = drive >= PC_FLOPPIES ? pc_hd_insert(drive - PC_FLOPPIES, path) : pc_floppy_insert(drive, path);
+    space_count(drive);
+    return ok;
+}
+
+static void disk_eject(int drive)
+{
+    if (drive >= PC_FLOPPIES) {
+        pc_hd_eject(drive - PC_FLOPPIES);
+    } else {
+        pc_floppy_eject(drive);
+    }
+    s_space[drive].known = false;
+}
+
+static const char *disk_path(int drive)
+{
+    return drive >= PC_FLOPPIES ? pc_hd_path(drive - PC_FLOPPIES) : pc_floppy_path(drive);
+}
+
+static bool disk_write_protected(int drive)
+{
+    return drive >= PC_FLOPPIES ? pc_hd_write_protected(drive - PC_FLOPPIES) : pc_floppy_write_protected(drive);
+}
+
+static bool disk_create(const char *path, uint32_t bytes)
+{
+    return bytes > 2880 * 1024 ? pc_hd_create(path, bytes) : pc_floppy_create(path, bytes);
+}
+
+static const disks_config_t disks = {
+    .folder = "pc",
+    .extensions = extensions,
+    .description = "Disk images (.IMG, .IMA, .VFD; .HDD, .VHD hard disks)",
+    .title = "Disks",
+    .button = "Disks",
+    .nvs_namespace = "pcdisks",
+    .drives = DRIVES,
+    .drive_names = drive_names,
+    .new_prefix = "BLANK",
+    .new_extension = ".img",
+    .sizes = sizes,
+    .size_count = sizeof(sizes) / sizeof(sizes[0]),
+    .max_upload = 256ull * 1024 * 1024,
+    .folders = true,
+    .insert = disk_insert,
+    .eject = disk_eject,
+    .path = disk_path,
+    .write_protected = disk_write_protected,
+    .create = disk_create,
+    .accepts = disk_accepts,
+    .default_size = disk_default_size,
+    .extension_for = disk_extension_for,
+};
+
+/* ---- Status ---- */
+
+static void status(emu_json_t *j, int section)
+{
+    char text[160];
+    pc_status_t s;
+    pc_get_status(&s);
+    if (section == EMU_STATUS_ROWS) {
+        /* the settings until the machine starts */
+        bool started = s_cfg.conv_kb != 0;
+        pc_video_t video = started ? s_cfg.video : (pc_video_t)settings.video;
+        bool at = started ? s_cfg.board == PC_AT : settings.cpu == X86_80286;
+        unsigned ext = started ? s_cfg.ext_kb : settings.ext_kb;
+        char mem[32];
+        if (at && ext) {
+            snprintf(mem, sizeof(mem), "640 KB + %u MB", ext / 1024);
+        } else {
+            snprintf(mem, sizeof(mem), "%u KB", started ? s_cfg.conv_kb : settings.ram_kb);
+        }
+        snprintf(text, sizeof(text), "IBM %s, %s", at ? "PC/AT" : "PC/XT", mem);
+        emu_json_row(j, "System", text);
+        x86_model_t cpu = started ? s_cfg.cpu : (x86_model_t)settings.cpu;
+        unsigned khz = started ? s_cfg.cpu_hz / 1000 : settings.khz;
+        bool fpu = started ? s_cfg.fpu : settings.fpu != 0;
+        snprintf(text, sizeof(text), "%s%s at %u%s MHz <span class=\"dim\">(%.2f million instructions a second)</span>",
+                 cpu == X86_80286 ? "80286" : cpu == X86_8086 ? "8086" : "8088",
+                 !fpu ? "" : cpu == X86_80286 ? " + 287" : " + 8087", khz / 1000, khz == 4772 ? ".77" : "",
+                 s.insns * (double)pc_screen_hz() / 1e6);
+        emu_json_row(j, "CPU", text);
+        snprintf(text, sizeof(text), "%s: %s", video_names[video <= PC_VGA ? video : 0], s.mode);
+        emu_json_row(j, "Video", text);
+        /* DOS's, below 640 KB (FreeCOM keeps ~68 KB of it at the prompt) */
+        uint32_t free_kb, largest_kb;
+        if (started && pc_dos_memory(&free_kb, &largest_kb)) {
+            int len = snprintf(text, sizeof(text), "%u KB of %u KB", (unsigned)free_kb, (unsigned)s_cfg.conv_kb);
+            if (largest_kb < free_kb) {
+                snprintf(text + len, sizeof(text) - (size_t)len, " <span class=\"dim\">(largest block %u KB)</span>",
+                         (unsigned)largest_kb);
+            }
+            emu_json_row_bar(j, "Free RAM", text, 100 - (int)(free_kb * 100 / s_cfg.conv_kb));
+        }
+        if (s_printed) {
+            snprintf(text, sizeof(text), "%u bytes printed to PRINTER.TXT", (unsigned)s_printed);
+            emu_json_row(j, "Printer", text);
+        }
+        return;
+    }
+    for (int d = 0; d < DRIVES; d++) {
+        const char *name = disks_name(d);
+        if (d >= PC_FLOPPIES) {
+            snprintf(text, sizeof(text), "%u MB, cylinder %u", (unsigned)(pc_hd_size(d - PC_FLOPPIES) >> 20),
+                     (unsigned)s.cylinder[d]);
+        } else {
+            snprintf(text, sizeof(text), "cylinder %u", (unsigned)s.cylinder[d]);
+        }
+        uint64_t free_bytes, size = space_get(d, &free_bytes);
+        emu_json_drive_space(j, drive_names[d], name, disk_write_protected(d), s.light == d, s.reads[d],
+                             s.writes[d], name ? text : NULL, free_bytes, size);
+    }
+}
+
+/* ---- Console ---- */
+
+static void console_info(char *buf, size_t len)
+{
+    pc_status_t s;
+    pc_get_status(&s);
+    snprintf(buf, len, "frames %lu CS:IP %04X:%04X insns %lu %s %dx%d", (unsigned long)s.frames, s.cs, s.ip,
+             (unsigned long)s.insns, s.mode, s.width, s.height);
+}
+
+/*   k <hex>            tap the key with that scan code (set 1; E0xx extended)
+ *   K <hex> <0|1>      key down (1) or up (0)
+ *   T <text>           type text (\n Enter)
+ */
+static bool console_command(const char *line)
+{
+    switch (line[0]) {
+    case 'k': {
+        unsigned code = strtoul(line + 1, NULL, 16);
+        pc_key((uint16_t)code, true);
+        usleep((80) * 1000);
+        pc_key((uint16_t)code, false);
+        return true;
+    }
+    case 'K': {
+        unsigned code = 0, down = 0;
+        if (sscanf(line + 1, "%x %u", &code, &down) == 2) {
+            pc_key((uint16_t)code, down);
+        }
+        return true;
+    }
+    case 'T': {
+        static char text[256];
+        const char *p = line + 1;
+        while (*p == ' ') {
+            p++;
+        }
+        int n = 0;
+        for (; *p && n < (int)sizeof(text) - 1; p++) {
+            if (p[0] == '\\' && p[1] == 'n') {
+                text[n++] = '\n';
+                p++;
+            } else {
+                text[n++] = *p;
+            }
+        }
+        text[n] = 0;
+        pc_type(text);
+        return true;
+    }
+    default:
+        return false;
+    }
+}
+
+/* ---- The machine ---- */
+
+/* esp32pc's main/web/pcfiles.js, built in (pcfiles_js.h): files and folders
+ * dropped on the web page become a FAT floppy or hard disk image in the
+ * browser
+ */
+
+static const emu_machine_t machine = {
+    .name = "IBM PC",
+    .short_name = "PC",
+    .view_width = 800,          /* 4:3 for every mode: 960 x 720 on the Tab5 */
+    .scale = EMU_SCALE_SMOOTH,
+    .reserve_memory = reserve_memory,
+    .start = start,
+    .reset = pc_reset,
+    .run_frame = run_frame,
+    .halted = pc_halted,
+    .screen_mode = screen_mode,
+    .screen_signature = pc_screen_signature,
+    .render_line = pc_render_line_rgb565,
+    .audio_hz = PC_AUDIO_HZ,
+    .audio_enable = pc_audio_enable,
+    .audio_render = pc_audio_render,
+    .audio_pending = pc_audio_pending,
+    .hid_key = hid_key,
+    .hid_mouse = hid_mouse,
+    .touchpad = touchpad,
+    .choices = choices,
+    .choice_count = CHOICES,
+    .choice_names = choice_names,
+    .disks = &disks,
+    .web_script = (const char *)pcfiles_js,
+    .web_script_end = (const char *)pcfiles_js + PCFILES_JS_SIZE,
+    .status = status,
+    .console_info = console_info,
+    .console_command = console_command,
+    .every_second = every_second,
+};
+
+int main(int argc, char **argv)
+{
+    return emu_main(&machine, argc, argv);
+}
