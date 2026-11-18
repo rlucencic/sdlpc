@@ -1,13 +1,14 @@
-<h1 align="center">rpi5pc</h1>
+<h1 align="center">sdlpc</h1>
 
 <p align="center">
-  <b>An IBM PC/XT or PC/AT on the Raspberry Pi 5, in a window of its own.</b><br>
+  <b>An IBM PC/XT or PC/AT in an SDL 3 window on Linux or macOS.</b><br>
   The PC/XT (an 8088 at 4.77 MHz, or an 8086 at 8 MHz) and the PC/AT (an 80286 at 6, 8 or 12 MHz, with up to 15 MB of extended memory and protected mode), a CGA, Hercules, EGA or VGA card, an AdLib and a Sound Blaster, an 8087/287 coprocessor, two floppy drives and two hard disks for disk images or folders, a serial mouse, a printer port, a built-in BIOS: no ROM images needed.
 </p>
 
 <p align="center">
   <img alt="Raspberry Pi 5" src="https://img.shields.io/badge/Raspberry%20Pi-5-c51a4a">
-  <img alt="Linux arm64" src="https://img.shields.io/badge/Linux-arm64-333">
+  <img alt="Linux arm64 and amd64" src="https://img.shields.io/badge/Linux-arm64%20%7C%20amd64-333">
+  <img alt="macOS arm64" src="https://img.shields.io/badge/macOS-arm64-333">
   <img alt="SDL 3" src="https://img.shields.io/badge/SDL-3-1d4ed8">
   <img alt="x86" src="https://img.shields.io/badge/CPU-8088%20%7C%208086%20%7C%2080286-555">
   <img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-green">
@@ -26,32 +27,31 @@
   on the Pi, waiting for a boot disk.</sub>
 </p>
 
-rpi5pc runs [esp32pc](https://github.com/rlucencic/esp32pc)'s PC on a Raspberry Pi 5 with
-64-bit Linux, in a window of its own (X11 or Wayland, through SDL 3). The machine is the
+sdlpc runs [esp32pc](https://github.com/rlucencic/esp32pc)'s PC on 64-bit Linux (arm64 and amd64) and Apple Silicon macOS. SDL 3 provides the window, sound and input. The machine is the
 same code as on the ESP32 boards: esp32pc's platform-independent core with its own BIOS
 and [esp32emu](https://github.com/rlucencic/esp32emu)'s x86 core, on
-[rpi5emu](https://github.com/rlucencic/rpi5emu), the family's Linux runtime: a setup
-screen in the window, sound, the Pi's keyboard and mouse, a web page on your network and a
+[sdlemu](https://github.com/rlucencic/sdlemu), the family's desktop runtime: a setup
+screen in the window, sound, the host's keyboard and mouse, a web page on your network and a
 console.
 
 No ROM images are needed: the BIOS is part of the emulator, written for it. It has IBM's
 entry points and tables where programs look for them, and it works the emulated chips
 through their ports, as the real one does.
 
-It's one of the rpi5 family, the Raspberry Pi versions of the esp32 emulators:
-[rpi5zx](https://github.com/rlucencic/rpi5zx) (ZX Spectrum),
-[rpi5cpc](https://github.com/rlucencic/rpi5cpc) (Amstrad CPC),
-[rpi5cbm](https://github.com/rlucencic/rpi5cbm) (Commodore 64 and 128),
-[rpi5coco](https://github.com/rlucencic/rpi5coco) (Tandy Color Computer 2 and 3),
-[rpi5gs](https://github.com/rlucencic/rpi5gs) (Apple IIGS),
-[rpi5msx](https://github.com/rlucencic/rpi5msx) (MSX1 and MSX2),
-[rpi5xl](https://github.com/rlucencic/rpi5xl) (Atari 800XL and 130XE),
-[rpi5ste](https://github.com/rlucencic/rpi5ste) (Atari STE),
-[rpi5mac](https://github.com/rlucencic/rpi5mac) (Macintosh Plus, SE, Classic),
-[rpi5mac2](https://github.com/rlucencic/rpi5mac2) (Macintosh LC and II),
-[rpi5mac3](https://github.com/rlucencic/rpi5mac3) (Macintosh LC II and LC III),
-[rpi5arc](https://github.com/rlucencic/rpi5arc) (Acorn Archimedes),
-[rpi5ami](https://github.com/rlucencic/rpi5ami) (Amiga 500, 2000, 600, 1200).
+It belongs to the SDL desktop family of the ESP32 emulators:
+[sdlzx](https://github.com/rlucencic/sdlzx) (ZX Spectrum),
+[sdlcpc](https://github.com/rlucencic/sdlcpc) (Amstrad CPC),
+[sdlcbm](https://github.com/rlucencic/sdlcbm) (Commodore 64 and 128),
+[sdlcoco](https://github.com/rlucencic/sdlcoco) (Tandy Color Computer 2 and 3),
+[sdlgs](https://github.com/rlucencic/sdlgs) (Apple IIGS),
+[sdlmsx](https://github.com/rlucencic/sdlmsx) (MSX1 and MSX2),
+[sdlxl](https://github.com/rlucencic/sdlxl) (Atari 800XL and 130XE),
+[sdlste](https://github.com/rlucencic/sdlste) (Atari STE),
+[sdlmac](https://github.com/rlucencic/sdlmac) (Macintosh Plus, SE, Classic),
+[sdlmac2](https://github.com/rlucencic/sdlmac2) (Macintosh LC and II),
+[sdlmac3](https://github.com/rlucencic/sdlmac3) (Macintosh LC II and LC III),
+[sdlarc](https://github.com/rlucencic/sdlarc) (Acorn Archimedes),
+[sdlami](https://github.com/rlucencic/sdlami) (Amiga 500, 2000, 600, 1200).
 
 ## Features
 
@@ -85,7 +85,7 @@ It's one of the rpi5 family, the Raspberry Pi versions of the esp32 emulators:
 **Drives**
 - Floppies of 160 KB to 2.88 MB (`.img`, `.ima`, `.vfd`, `.flp`), hard disks (`.hdd`,
   `.vhd`, or a large `.img`) up to 504 MB; blank ones come formatted
-- **Folders as hard disks**: a folder inside `~/rpi5emu/pc` goes into C: or D: as a
+- **Folders as hard disks**: a folder inside `~/sdlemu/pc` goes into C: or D: as a
   read-only DOS disk of its files and subfolders
 - **Files without disk images on the web page**: files, folders or a ZIP dropped on it are
   put together on one disk image in the browser and uploaded
@@ -112,11 +112,8 @@ It's one of the rpi5 family, the Raspberry Pi versions of the esp32 emulators:
 
 ### 1. What you need
 
-- A Raspberry Pi 5 with 64-bit Linux (developed on Ubuntu 26.04; any Linux with SDL 3.2 or
-  later should do)
-- The tools and libraries:
-  `sudo apt install build-essential cmake ninja-build pkg-config libsdl3-dev libsdl3-ttf-dev libpng-dev`
-- [esp32emu](https://github.com/rlucencic/esp32emu), [rpi5emu](https://github.com/rlucencic/rpi5emu)
+- 64-bit Linux (including Raspberry Pi 5) or Apple Silicon macOS with SDL 3.2 or newer. See [desktop build dependencies](https://github.com/rlucencic/sdlemu#building).
+- [esp32emu](https://github.com/rlucencic/esp32emu), [sdlemu](https://github.com/rlucencic/sdlemu)
   and [esp32pc](https://github.com/rlucencic/esp32pc), cloned next to this project
 - A DOS to boot: FreeDOS's floppy edition is a good first disk
 
@@ -124,17 +121,17 @@ It's one of the rpi5 family, the Raspberry Pi versions of the esp32 emulators:
 
 ```sh
 git clone https://github.com/rlucencic/esp32emu.git
-git clone https://github.com/rlucencic/rpi5emu.git
+git clone https://github.com/rlucencic/sdlemu.git
 git clone https://github.com/rlucencic/esp32pc.git
-git clone https://github.com/rlucencic/rpi5pc.git && cd rpi5pc
+git clone https://github.com/rlucencic/sdlpc.git && cd sdlpc
 cmake -S . -B build -G Ninja && cmake --build build
 ```
 
 ### 3. First start
 
-1. `build/rpi5pc`: the setup screen opens in a window.
+1. `build/sdlpc`: the setup screen opens in a window.
 2. Choose the machine, processor, video and memory, and click **Start**.
-3. Put disk images (or a folder of DOS programs) into `~/rpi5emu/pc/`, drop them on the
+3. Put disk images (or a folder of DOS programs) into `~/sdlemu/pc/`, drop them on the
    window or the web page, and insert them on the setup screen's **Disks** page. Without
    a boot disk the BIOS waits for one.
 
@@ -146,15 +143,15 @@ cmake -S . -B build -G Ninja && cmake --build build
 | Full screen | Ctrl+Alt+F |
 | Give the mouse to the machine, take it back | A click in the window; Ctrl+Alt+G (a DOS mouse driver, CTMOUSE or MOUSE.COM, finds it on COM1) |
 | Run as fast as it goes (warp) | Ctrl+Alt+W, again for real speed |
-| Take a screenshot | Ctrl+Alt+S (into `~/rpi5emu/screenshots`), or the console's `s` |
-| Insert an image | The setup screen's **Disks** page, drop it on the window or the web page, or name it on the command line: `build/rpi5pc freedos.img` |
-| Use a folder as a hard disk | Put it into `~/rpi5emu/pc/`; it shows as `NAME/` in the drive lists |
-| Start straight into the machine | `build/rpi5pc -S`, with the setup screen's rows as `--choice`: `build/rpi5pc -S --choice Machine=PC/AT --choice Video=VGA` |
+| Take a screenshot | Ctrl+Alt+S (into `~/sdlemu/screenshots`), or the console's `s` |
+| Insert an image | The setup screen's **Disks** page, drop it on the window or the web page, or name it on the command line: `build/sdlpc freedos.img` |
+| Use a folder as a hard disk | Put it into `~/sdlemu/pc/`; it shows as `NAME/` in the drive lists |
+| Start straight into the machine | `build/sdlpc -S`, with the setup screen's rows as `--choice`: `build/sdlpc -S --choice Machine=PC/AT --choice Video=VGA` |
 | Make a blank hard disk bootable | FreeDOS's `SYS C:`, or DOS's `FORMAT C: /S` |
 | Show the window on another computer | Log in with `ssh -C -Y <the Pi>` and start it there: fine for still pictures; games want the Pi's own monitor |
 
-Images live in `~/rpi5emu/pc/`, settings in `~/.config/rpi5emu/settings.ini`; the inserted
-images are remembered across starts. `build/rpi5pc --help` lists the options.
+Images live in `~/sdlemu/pc/`, settings in `~/.config/sdlemu/settings.ini`; the inserted
+images are remembered across starts. `build/sdlpc --help` lists the options.
 
 ## How it works
 
@@ -174,7 +171,7 @@ flowchart LR
   EMU -- frame --> COPY -- picture --> WIN
   EMU -- sound --> SND[SDL audio]
   WIN -- keys · mouse --> EMU
-  DATA[("~/rpi5emu<br>pc")]
+  DATA[("~/sdlemu<br>pc")]
   EMU <--> DATA
   WEB <--> DATA
 ```
@@ -183,7 +180,7 @@ flowchart LR
   BIOS, platform independent: the same code runs on the ESP32 boards.
 - **`src/`**: the glue, esp32pc's `main/main.c` ported: memory, settings, keyboard map,
   drives and status; the picture copier a thread of its own.
-- **[rpi5emu](https://github.com/rlucencic/rpi5emu)**: the window, the setup screen, sound,
+- **[sdlemu](https://github.com/rlucencic/sdlemu)**: the window, the setup screen, sound,
   input, the web page (with esp32pc's packer for dropped files), the console, the data
   folder and the settings.
 - **[esp32emu](https://github.com/rlucencic/esp32emu)**: the x86 core, the 765 floppy
@@ -192,10 +189,10 @@ flowchart LR
 ## Development
 
 ```sh
-../rpi5emu/tools/pi.sh rpi5pc build        # from another computer: sync to the Pi, build there
-../rpi5emu/tools/pi.sh rpi5pc run          # its window on this computer (ssh -C -Y)
-../rpi5emu/tools/pi.sh rpi5pc headless     # no window: drive it through the console
-../rpi5emu/tools/console.sh i 's /tmp/shot.png'
+../sdlemu/tools/pi.sh sdlpc build        # from another computer: sync to the Pi, build there
+../sdlemu/tools/pi.sh sdlpc run          # its window on this computer (ssh -C -Y)
+../sdlemu/tools/pi.sh sdlpc headless     # no window: drive it through the console
+../sdlemu/tools/console.sh i 's /tmp/shot.png'
 ```
 
 `CLAUDE.md` has the details: the layout, how it was ported, the checks; esp32pc's own

@@ -1,8 +1,8 @@
 /*
- * IBM PC emulator on the Raspberry Pi 5.
+ * IBM PC emulator with SDL 3.
  *
  * The Pi's side (window, sound, keyboard, setup screen, web page, console,
- * settings, the data folder) is the shared runtime in ../rpi5emu, the
+ * settings, the data folder) is the shared runtime in ../sdlemu, the
  * machine esp32pc's; this file plugs the PC into it, as esp32pc's
  * main/main.c does on the boards (and mostly is that file): memory,
  * settings, the keyboard map, the disk drives, status.

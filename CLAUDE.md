@@ -1,7 +1,7 @@
-# rpi5pc: the IBM PC/XT and PC/AT on the Raspberry Pi 5
+# sdlpc: the IBM PC/XT and PC/AT on Linux and macOS through SDL 3
 
 esp32pc's PC (`../esp32pc/components/ibmpc`, platform independent, its own
-BIOS) on the rpi5emu runtime (`../rpi5emu`, its CLAUDE.md: the workflow,
+BIOS) on the sdlemu runtime (`../sdlemu`, its CLAUDE.md: the workflow,
 the Pi, the lessons), the x86, uPD765 and emu8950 esp32emu's. The
 machine's own behaviour, lessons and tests are esp32pc's CLAUDE.md; this
 project is the glue.
@@ -10,19 +10,19 @@ project is the glue.
 
 | Path | What |
 |---|---|
-| `src/main.c` | The PC as an `emu_machine_t`: esp32pc's `main/main.c` through `../rpi5emu/tools/port_glue.py` (the Tab5's branches) and `port_finish.py`, then by hand: the picture copier a thread (a semaphore for the task notification), the render lock a mutex, the AT's 16 MB at start (a bigger setting allocated at the restart), the time by `clock_gettime()`, the web script built in |
+| `src/main.c` | The PC as an `emu_machine_t`: esp32pc's `main/main.c` through `../sdlemu/tools/port_glue.py` (the Tab5's branches) and `port_finish.py`, then by hand: the picture copier a thread (a semaphore for the task notification), the render lock a mutex, the AT's 16 MB at start (a bigger setting allocated at the restart), the time by `clock_gettime()`, the web script built in |
 | `src/settings.c` | esp32pc's, over `emu/nvs.h` (section `pc`), the Tab5's processor and memory rows |
-| `CMakeLists.txt` | `rpi5emu_embed()` builds in esp32pc's `main/web/pcfiles.js` (the web page's packer) as `pcfiles_js` |
+| `CMakeLists.txt` | `sdlemu_embed()` builds in esp32pc's `main/web/pcfiles.js` (the web page's packer) as `pcfiles_js` |
 
 Keep `src/main.c` in step with esp32pc's `main/main.c`.
 
 ## Build, run, check
 
 ```sh
-../rpi5emu/tools/pi.sh rpi5pc build
-../rpi5emu/tools/pi.sh rpi5pc headless     # or run: the window here
-../rpi5emu/tools/console.sh i c
-../rpi5emu/tools/pi.sh rpi5pc shot out.png
+../sdlemu/tools/pi.sh sdlpc build
+../sdlemu/tools/pi.sh sdlpc headless     # or run: the window here
+../sdlemu/tools/console.sh i c
+../sdlemu/tools/pi.sh sdlpc shot out.png
 ```
 
 Console: the runtime's (`h`) and esp32pc's: `k <hex>` tap a key by its
