@@ -478,9 +478,9 @@ static bool hd_name(const char *name)
         return true;
     }
     if (n > 4 && !strcasecmp(name + n - 4, ".img")) {
-        char path[160];
+        char path[1400];
         struct stat st;
-        snprintf(path, sizeof(path), "%s/%s", disks_folder(), name);
+        disks_path(path, sizeof(path), name);     /* (a name from the command line is a path) */
         return stat(path, &st) == 0 && st.st_size > 2880 * 1024;
     }
     return false;
