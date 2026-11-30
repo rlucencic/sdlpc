@@ -101,7 +101,8 @@ It belongs to the SDL desktop family of the ESP32 emulators:
   machine, processor, coprocessor, video, memory, the sound's volume, the drives and their
   images (insert, eject, new blank ones), Start / Back / Restart, Reset
 - **The Pi's keyboard and mouse**: keys by position (US); a click in the window gives the
-  mouse to the machine, Ctrl+Alt+G takes it back
+  mouse to the machine, Ctrl+Alt+G takes it back; a gamepad gives keys (the d-pad or the
+  left stick the cursor keys, A and X Space, B and Y Return, Start Return, Back Esc)
 - **Web page** at `http://<the Pi>:8080/`: drop images, files or folders onto it, insert
   them, make blank ones, and watch the machine and its drives live
 - **Sound** through SDL (PipeWire, PulseAudio or ALSA), the machine paced by the clock
