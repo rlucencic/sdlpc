@@ -10,7 +10,7 @@ project is the glue.
 
 | Path | What |
 |---|---|
-| `src/main.c` | The PC as an `emu_machine_t`: esp32pc's `main/main.c` through `../sdlemu/tools/port_glue.py` (the Tab5's branches) and `port_finish.py`, then by hand: the picture copier a thread (a semaphore for the task notification), the render lock a mutex, the AT's 16 MB at start (a bigger setting allocated at the restart), the time by `clock_gettime()`, the web script built in |
+| `src/main.c` | The PC as an `emu_machine_t`: esp32pc's `main/main.c` through `../sdlemu/tools/port_glue.py` (the Tab5's branches) and `port_finish.py`, then by hand: the picture copier a thread (SDL's semaphore for the task notification: macOS has no unnamed POSIX ones), the render lock a mutex, the AT's 16 MB at start (a bigger setting allocated at the restart), the time by `clock_gettime()`, the web script built in |
 | `src/settings.c` | esp32pc's, over `emu/nvs.h` (section `pc`), the Tab5's processor and memory rows |
 | `CMakeLists.txt` | `sdlemu_embed()` builds in esp32pc's `main/web/pcfiles.js` (the web page's packer) as `pcfiles_js` |
 

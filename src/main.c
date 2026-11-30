@@ -12,10 +12,10 @@
 #include <string.h>
 #include <strings.h>
 #include <pthread.h>
-#include <semaphore.h>
 #include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
+#include <SDL3/SDL_mutex.h>
 #include "emu/log.h"
 #include "emu/console.h"
 #include "emu/emu.h"
@@ -60,20 +60,19 @@ static void reserve_memory(void)
 }
 
 /* ---- The picture: each frame's card memory copied by a thread of its own
- * (the boards' task on core 0) ---- */
+ * (the boards' task on core 0; SDL's semaphore for its notification: macOS
+ * hasn't POSIX's unnamed ones, sem_init() fails there) ---- */
 
 static pthread_t s_copier;
 static bool s_copier_running;
-static sem_t s_copy_wanted;
+static SDL_Semaphore *s_copy_wanted;
 
 static void *copier_thread(void *arg)
 {
     (void)arg;
     for (;;) {
-        while (sem_wait(&s_copy_wanted) != 0) {
-        }
-        int extra;
-        while (sem_getvalue(&s_copy_wanted, &extra) == 0 && extra > 0 && sem_trywait(&s_copy_wanted) == 0) {
+        SDL_WaitSemaphore(s_copy_wanted);
+        while (SDL_GetSemaphoreValue(s_copy_wanted) > 0 && SDL_TryWaitSemaphore(s_copy_wanted)) {
         }
         pc_copy_picture();
     }
@@ -82,9 +81,8 @@ static void *copier_thread(void *arg)
 
 static void picture_ready(void)
 {
-    int pending;
-    if (sem_getvalue(&s_copy_wanted, &pending) == 0 && pending == 0) {
-        sem_post(&s_copy_wanted);
+    if (SDL_GetSemaphoreValue(s_copy_wanted) == 0) {
+        SDL_SignalSemaphore(s_copy_wanted);
     }
 }
 
@@ -180,8 +178,10 @@ static bool start(void)
     s_cfg.video = settings.video;
     s_cfg.conv_kb = settings.ram_kb;
     s_cfg.ext_kb = ext;
-    if (!s_copier_running && sem_init(&s_copy_wanted, 0, 0) == 0 &&
-        pthread_create(&s_copier, NULL, copier_thread, NULL) == 0) {
+    if (!s_copier_running && !s_copy_wanted) {
+        s_copy_wanted = SDL_CreateSemaphore(0);
+    }
+    if (!s_copier_running && s_copy_wanted && pthread_create(&s_copier, NULL, copier_thread, NULL) == 0) {
         pthread_detach(s_copier);
         s_copier_running = true;
     }
