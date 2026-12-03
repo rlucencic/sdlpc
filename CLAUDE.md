@@ -28,6 +28,11 @@ Keep `src/main.c` in step with esp32pc's `main/main.c`.
 Console: the runtime's (`h`) and esp32pc's: `k <hex>` tap a key by its
 scan code (set 1, E0xx extended), `K <hex> 0|1`, `T <text>` (`\n` Enter).
 
+Software for DOS, Windows and OS/2 can be found online at
+https://hobbesgram.org/ (the user, 2026-12-03); the installed DOS and
+Windows disks are in `~/sdlemu/pc` (`WIN30.hdd`, `WIN31.hdd`), how they were
+made in esp32pc's CLAUDE.md (Testing).
+
 Checked on the Pi (2026-11-15, headless): the PC/XT (8088, CGA, 640 KB)
 and the PC/AT (286, EGA, 1 MB extended) at 100%, 60 frames a second, to the
 BIOS's "No boot disk"; the web page serves the packer (`/machine.js`).
