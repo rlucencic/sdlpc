@@ -13,12 +13,33 @@ Program Manager, in a window. The sound's pacing has settled: the queue at
 smoke test boots FreeDOS from a hard disk (`pc = FREEDOS13.hdd` in the Pi's
 `~/sdlemu/smoke.conf`) on the default choices: real mode only.
 
-1. **Windows 3.0 in the smoke test.** Add a second PC entry to
+1. **A 386DX at 33 MHz.** The user asked for it (2026-12-03): sdlpc gets a
+   386DX-33 on the PC/AT's Processor row, the Tab5 a 386DX-20 (or a 386DX-16
+   or 386SX-16 if that's too slow), the MaTouch nothing. The core's 386, the
+   machine's part and their tests are esp32pc's `TODO.md` 1; here, once its
+   core steps are in:
+   - `src/settings.c` (sdlpc's own): `{ X86_80386, 33000, "80386DX\n33 MHz" }`
+     after the 286s, with the AT's memory rows. `src/main.c` follows
+     esp32pc's `main/main.c` for the rest (the AT's tests that become "the
+     286 or later", "with a 387" in the status line).
+   - `CMakeLists.txt`: the 386 compiled in, however esp32pc's item switches
+     it on for the host builds; sdlemu's build check (`tools/ci_build.sh`)
+     without new warnings.
+   - Checked by: Windows 3.1 in 386 Enhanced Mode in the window (`win /3`,
+     Help > About, a DOS box windowed and full screen), on the Linux PC and
+     the Pi (an image in `~/sdlemu/pc/`, kept out of git), `i`'s speed line
+     at 100% (the host runs the AT ~200 times real time: no speed question
+     at 33 MHz), and the smoke test's entries as before. Then 386 Enhanced
+     Mode as a smoke test entry too, as 2 does for 3.0's Standard Mode.
+
+   Small here; it waits for esp32pc's core work.
+
+2. **Windows 3.0 in the smoke test.** Add a second PC entry to
    `../sdlemu/tools/smoke.py`:
    - The choices: PC/AT, `80286 12 MHz`, VGA, `640 KB + 4 MB`.
    - The image: a smoke.conf name (say `pc-win`) for an MS-DOS 6.22 +
      Windows 3.0 image in the Pi's `~/sdlemu/pc/`, kept out of git. Use one
-     whose CONFIG.SYS has had Windows' `SMARTDRV.SYS` line removed (see 5).
+     whose CONFIG.SYS has had Windows' `SMARTDRV.SYS` line removed (see 6).
    - The steps: boot in warp, `T win\n`, wait for Program Manager, and
      compare its picture with a reference.
 
@@ -28,7 +49,7 @@ smoke test boots FreeDOS from a hard disk (`pc = FREEDOS13.hdd` in the Pi's
    recorded reference at its own size, and run the suite twice: the picture
    must not depend on timing (sdlemu's CLAUDE.md, Lessons).
 
-2. **Sound, measured.** Record sdlpc's own PipeWire stream (sdlemu's
+3. **Sound, measured.** Record sdlpc's own PipeWire stream (sdlemu's
    CLAUDE.md: `pw-record --target 0`, then `pw-link` sdlpc's two outputs to
    it; never the default source, which is the microphone).
    - The PC speaker: QBasic's `SOUND 440, 18` and `PLAY` (MS-DOS 6.22 has
@@ -40,18 +61,18 @@ smoke test boots FreeDOS from a hard disk (`pc = FREEDOS13.hdd` in the Pi's
    Check `i`'s sound line after half a minute: the rate correction should
    settle well inside ±1%.
 
-3. **The mouse in Windows 3.0, by hand.** Click in the window to give the
+4. **The mouse in Windows 3.0, by hand.** Click in the window to give the
    machine the mouse, play Solitaire and drag in File Manager; Ctrl+Alt+G
    gives it back. esp32pc reports the serial mouse (COM1) in Windows on its
    host build and the Tab5's touchpad; nobody has tried sdlpc's window with
    a real mouse. On the Linux PC, xdotool can do it (sdlemu's CLAUDE.md:
    check the active window before every event).
 
-4. **Folders as drives.** Put a folder of DOS programs into `~/sdlemu/pc/`
+5. **Folders as drives.** Put a folder of DOS programs into `~/sdlemu/pc/`
    and insert it as D: (it shows as `NAME/` in the drive lists). Check `DIR`,
    subfolders, and running a program from it; it is read-only.
 
-5. **Notes.** CLAUDE.md's "Not yet" line is out of date: DOS boots from a
+6. **Notes.** CLAUDE.md's "Not yet" line is out of date: DOS boots from a
    disk (the smoke test, MS-DOS 6.22 above) and 12 MHz has run. Record one
    finding there: the "SMARTDrive: Incorrect DOS version" at boot comes from
    Windows 3.0 Setup's `device=C:\WINDOWS\smartdrv.sys` in CONFIG.SYS. That
