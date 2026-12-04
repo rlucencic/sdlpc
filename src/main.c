@@ -51,7 +51,7 @@ static void *alloc_ram(uint32_t bytes)
 static void reserve_memory(void)
 {
     settings_load();
-    uint32_t ext = settings.cpu == X86_80286 ? RESERVE_EXT_KB : 0;
+    uint32_t ext = settings.cpu >= X86_80286 ? RESERVE_EXT_KB : 0;
     s_ram_bytes = PC_RAM_BYTES(ext);
     s_cfg.ram = alloc_ram(s_ram_bytes);
     s_table_pages = X86_PAGES;
@@ -147,7 +147,7 @@ static void every_second(void)
 
 static bool start(void)
 {
-    bool at = settings.cpu == X86_80286;
+    bool at = settings.cpu >= X86_80286;
     uint32_t ext = at ? settings.ext_kb : 0;
     if (s_cfg.ram == NULL || PC_RAM_BYTES(ext) > s_ram_bytes) {
         /* more than was reserved (the boards restart into it) */
@@ -175,7 +175,8 @@ static bool start(void)
     s_cfg.cpu = settings.cpu;
     s_cfg.cpu_hz = settings.khz == 4772 ? 4772727 : settings.khz * 1000u;
     s_cfg.fpu = settings.fpu != 0;
-    s_cfg.video = settings.video;
+    s_cfg.video = settings.video == VIDEO_V7 ? PC_VGA : (pc_video_t)settings.video;
+    s_cfg.svga = settings.video == VIDEO_V7;
     s_cfg.conv_kb = settings.ram_kb;
     s_cfg.ext_kb = ext;
     if (!s_copier_running && !s_copy_wanted) {
@@ -311,16 +312,17 @@ static void touchpad(int dx, int dy, uint8_t buttons)
 
 /* ---- Setup screen choices ----
  *
- * Machine: the PC/XT and PC/AT (choosing one sets the others to its
- * defaults); Processor: the machine's; Coprocessor: off or on (the 8087,
- * the 287); Video; Memory: the processor's. The BIOS is the built-in one
- * (a real ROM would come with the firmware: pc_config_t.bios_rom).
+ * Machine: the PC/XT, PC/AT and the 386 (choosing one sets the others to
+ * its defaults); Processor: the machine's; Coprocessor: off or on (the
+ * 8087, the 287, the 387); Video (the 386's Video Seven too); Memory: the
+ * processor's. The BIOS is the built-in one (a real ROM would come with the
+ * firmware: pc_config_t.bios_rom).
  */
 enum { CHOICE_MACHINE, CHOICE_PROCESSOR, CHOICE_FPU, CHOICE_VIDEO, CHOICE_MEMORY, CHOICES };
 
-static const char *const machine_names[] = { "PC/XT", "PC/AT", "" };
+static const char *const machine_names[] = { "PC/XT", "PC/AT", "386", "" };
 static const char *const fpu_names[] = { "Off", "On", "" };
-static const char *const video_names[] = { "CGA", "Hercules", "EGA", "VGA", "" };
+static const char *const video_names[] = { "CGA", "Hercules", "EGA", "VGA", "Video 7", "" };
 
 static int machine_get(void)
 {
@@ -329,7 +331,7 @@ static int machine_get(void)
 
 static void machine_set(int i)
 {
-    if (i >= MACHINE_XT && i <= MACHINE_AT && i != settings.machine) {
+    if (i >= MACHINE_XT && i <= MACHINE_386 && i != settings.machine) {
         settings_defaults(i);
         settings_save();
     }
@@ -365,26 +367,26 @@ static void processor_set(int i)
     int n;
     const processor_t *p = settings_processors(settings.machine, &n);
     if (i >= 0 && i < n) {
-        bool was_286 = settings.cpu == X86_80286;
+        bool was_at = settings.cpu >= X86_80286;
         settings.cpu = p[i].cpu;
         settings.khz = p[i].khz;
-        if (was_286 != (settings.cpu == X86_80286)) {
+        if (was_at != (settings.cpu >= X86_80286)) {
             settings.ram_kb = 640;                 /* the other memory row */
-            settings.ext_kb = settings.cpu == X86_80286 ? 1024 : 0;
+            settings.ext_kb = settings.cpu >= X86_80286 ? 1024 : 0;
         }
         settings_save();
     }
 }
 
-/* (the row's order is pc_video_t's) */
+/* (the row's order is pc_video_t's, then the 386's Video Seven) */
 static int video_get(void)
 {
-    return settings.video <= PC_VGA ? settings.video : 0;
+    return settings.video <= VIDEO_V7 ? settings.video : 0;
 }
 
 static void video_set(int i)
 {
-    if (i >= PC_CGA && i <= PC_VGA) {
+    if (i >= PC_CGA && i <= (settings.machine == MACHINE_386 ? VIDEO_V7 : PC_VGA)) {
         settings.video = (uint8_t)i;
         settings_save();
     }
@@ -413,8 +415,10 @@ static void memory_set(int i)
     }
 }
 
-/* The Processor and Memory rows' buttons follow the machine and processor */
-static const char *s_processor_names[5], *s_memory_names[5];
+/* The Processor and Memory rows' buttons follow the machine and processor,
+ * the Video row's the machine (the 386's Video Seven)
+ */
+static const char *s_processor_names[5], *s_memory_names[5], *s_video_names[6];
 
 static const char *const *choice_names(int i)
 {
@@ -426,6 +430,14 @@ static const char *const *choice_names(int i)
         }
         s_processor_names[n] = "";
         return s_processor_names;
+    }
+    if (i == CHOICE_VIDEO) {
+        n = settings.machine == MACHINE_386 ? VIDEO_V7 + 1 : PC_VGA + 1;
+        for (int k = 0; k < n; k++) {
+            s_video_names[k] = video_names[k];
+        }
+        s_video_names[n] = "";
+        return s_video_names;
     }
     if (i == CHOICE_MEMORY) {
         const memory_t *m = settings_memories(settings.cpu, &n);
@@ -632,8 +644,8 @@ static void status_rows(emu_json_t *j, const pc_status_t *s)
     char text[320];
     /* the settings until the machine starts */
     bool started = s_cfg.conv_kb != 0;
-    pc_video_t video = started ? s_cfg.video : (pc_video_t)settings.video;
-    bool at = started ? s_cfg.board == PC_AT : settings.cpu == X86_80286;
+    int video = started ? (s_cfg.svga ? VIDEO_V7 : (int)s_cfg.video) : settings.video;
+    bool at = started ? s_cfg.board == PC_AT : settings.cpu >= X86_80286;
     unsigned ext = started ? s_cfg.ext_kb : settings.ext_kb;
     x86_model_t cpu = started ? s_cfg.cpu : (x86_model_t)settings.cpu;
     unsigned khz = started ? s_cfg.cpu_hz / 1000 : settings.khz;
@@ -641,10 +653,12 @@ static void status_rows(emu_json_t *j, const pc_status_t *s)
     pc_machine_t m;
     pc_get_machine(&m);
 
-    snprintf(text, sizeof(text), "IBM %s: an %s at %u%s MHz%s%s <span class=\"dim\">(%.2f million instructions a "
-             "second)</span>", at ? "PC/AT" : "PC/XT", cpu == X86_80286 ? "80286" : cpu == X86_8086 ? "8086" : "8088",
-             khz / 1000, khz == 4772 ? ".77" : "", !fpu ? "" : cpu == X86_80286 ? " with a 287" : " with an 8087",
-             at ? (m.protected_mode ? ", protected mode" : ", real mode") : "", s->insns * (double)pc_screen_hz() / 1e6);
+    snprintf(text, sizeof(text), "%s: an %s at %u%s MHz%s%s%s <span class=\"dim\">(%.2f million instructions a "
+             "second)</span>", cpu >= X86_80386 ? "A 386" : at ? "IBM PC/AT" : "IBM PC/XT",
+             cpu == X86_80386 ? "80386DX" : pc_cpu_name(cpu), khz / 1000, khz == 4772 ? ".77" : "",
+             !fpu ? "" : cpu >= X86_80386 ? " with a 387" : cpu == X86_80286 ? " with a 287" : " with an 8087",
+             !at ? "" : m.v86 ? ", V86 mode" : m.protected_mode ? ", protected mode" : ", real mode",
+             m.paging ? ", paging" : "", s->insns * (double)pc_screen_hz() / 1e6);
     emu_json_row(j, "System", text);
 
     if (at) {
@@ -732,18 +746,20 @@ static void status_rows(emu_json_t *j, const pc_status_t *s)
         emu_json_row_bar(j, "Free XMS", text, (int)(used_kb * 100 / (free_kb + used_kb)));
     }
 
-    bool ega = video == PC_EGA || video == PC_VGA;
+    bool ega = video == PC_EGA || video == PC_VGA || video == VIDEO_V7;
     if (s_cfg.bios_rom) {
         snprintf(text, sizeof(text), "A %u KB BIOS ROM; the built-in one's hard disks at C8000h%s",
                  (unsigned)(s_cfg.bios_size / 1024), ega ? ", its video BIOS at C0000h" : "");
     } else {
         snprintf(text, sizeof(text), "The built-in BIOS at F0000h (no ROM image)%s",
-                 ega ? (video == PC_VGA ? ", the VGA's BIOS at C0000h" : ", the EGA's BIOS at C0000h") : "");
+                 !ega ? "" : video == VIDEO_V7 ? ", the Video Seven's BIOS (VESA's too) at C0000h"
+                 : video == PC_VGA ? ", the VGA's BIOS at C0000h" : ", the EGA's BIOS at C0000h");
     }
     emu_json_row(j, "ROM", text);
 
     int n = snprintf(text, sizeof(text), "%s, BIOS mode %02Xh: %s, %d x %d at %d Hz",
-                     video_names[video <= PC_VGA ? video : 0], m.bios_mode, s->mode, s->width, s->height,
+                     video == VIDEO_V7 ? "Video Seven VGA (1 MB)" : video_names[video <= PC_VGA ? video : 0],
+                     m.bios_mode, s->mode, s->width, s->height,
                      pc_screen_hz());
     if (strstr(s->mode, "text")) {
         snprintf(text + n, sizeof(text) - n, "; page %u, cursor at row %u, column %u", m.page, m.cursor_row,

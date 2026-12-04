@@ -1,8 +1,8 @@
 <h1 align="center">sdlpc</h1>
 
 <p align="center">
-  <b>An IBM PC/XT or PC/AT in an SDL 3 window on Linux or macOS.</b><br>
-  The PC/XT (an 8088 at 4.77 MHz, or an 8086 at 8 MHz) and the PC/AT (an 80286 at 6, 8 or 12 MHz, with up to 15 MB of extended memory and protected mode), a CGA, Hercules, EGA or VGA card, an AdLib and a Sound Blaster, an 8087/287 coprocessor, two floppy drives and two hard disks for disk images or folders, a serial mouse, a printer port, a built-in BIOS: no ROM images needed.
+  <b>An IBM PC/XT, PC/AT or 386 in an SDL 3 window on Linux or macOS.</b><br>
+  The PC/XT (an 8088 at 4.77 MHz, or an 8086 at 8 MHz), the PC/AT (an 80286 at 6, 8 or 12 MHz, with up to 15 MB of extended memory and protected mode) and a 386 (an 80386SX at 16 MHz or a DX at 20, 25 or 33 MHz), a CGA, Hercules, EGA or VGA card (the 386's a Video Seven Super VGA too), an AdLib and a Sound Blaster, an 8087, 287 or 387 coprocessor, two floppy drives and two hard disks for disk images or folders, a serial mouse, a printer port, a built-in BIOS: no ROM images needed.
 </p>
 
 <p align="center">
@@ -77,9 +77,14 @@ It belongs to the SDL desktop family of the ESP32 emulators:
   keyboard controller (A20 gate, the CPU's reset), the CMOS clock with the Pi's time, the
   second interrupt and DMA controllers, the hard disk controller, the BIOS's extended
   memory and protected mode services.
+- **The 386**: real, protected and V86 mode, paging, a 387; MS-DOS with EMM386, Windows
+  3.1's 386 Enhanced Mode with its DOS boxes.
 - **CGA and Hercules**, drawn from the 6845's registers; **EGA and VGA** with 256 KB in
   four planes and the cards' logic, drawn from their registers: mode 13h, mode X, 640 x 480
   in 16 colours, 80 x 50 text, the split screen, panning, the VGA's DAC.
+- **A Video Seven VGA** on the 386: 1 MB, 256 or 16 colours up to 1024 x 768, 132-column
+  text, its hardware mouse pointer, its BIOS's functions and VESA's. Windows 3.1's own Video 7 drivers (up to 1024 x 768 in 256 colours, in 386
+  Enhanced and Standard Mode) and its Super VGA driver (800 x 600 in 16) run on it.
 - **The speaker**, an **AdLib** (OPL2 through emu8950) and a **Sound Blaster 2.0**
   (`SET BLASTER=A220 I7 D1 T3`).
 - **The coprocessor**: an 8087 beside the XT's 8088 or a 287 beside the AT's 286, exact to
@@ -164,7 +169,7 @@ images are remembered across starts. `build/sdlpc --help` lists the options.
 ```mermaid
 flowchart LR
   subgraph emu [Emulation thread]
-    EMU["8088 · 8086 · 80286 · 8087/287<br>8259 · 8253 · 8255 · 8237 · 765<br>CGA · Hercules · EGA · VGA · AdLib · SB"]
+    EMU["8088 · 8086 · 80286 · 80386 · 8087/287/387<br>8259 · 8253 · 8255 · 8237 · 765<br>CGA · Hercules · EGA · VGA · Video Seven · AdLib · SB"]
   end
   subgraph main [Main thread]
     WIN["Window · setup screen<br>SDL 3"]
@@ -210,8 +215,7 @@ flowchart LR
   speed to the BIOS (no DOS disk at hand yet). Not yet by hand in the window, with the
   sound heard, or with DOS and its programs.
 - Over X forwarding (`ssh -Y`) every changed picture crosses the network: 8 to 15 a second.
-- No 386: programs that need one (DOS/4GW games, Windows 3.1's enhanced mode) won't start.
-  No Sound Blaster Pro or 16, no MIDI, no network; the folder drives are read only.
+- No Sound Blaster Pro or 16, no MIDI, no network; the folder drives are read only.
 - Copy-protected floppies need more of the 765's track-level behaviour than is emulated.
   Timing is per instruction, not per bus cycle: demos that count cycles won't look right.
 

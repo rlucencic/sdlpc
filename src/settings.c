@@ -10,10 +10,9 @@ static const char *TAG = "settings";
 settings_t settings;
 
 /* The PC/XT: IBM's 4.77 MHz 8088, or an 8086 at 8 MHz (the turbo XTs'). The
- * PC/AT: IBM's 6 MHz 80286; on the Tab5 its 8 MHz one and the clones' 12
- * MHz too. Only what the board runs at full speed: the MaTouch's S3 runs
- * the 286 at 6 MHz (8 MHz came to 97-99%). The coprocessor is a setting of
- * its own (the 8087 or the 287).
+ * PC/AT: IBM's 6 MHz 80286, its 8 MHz one and the clones' 12 MHz. The 386:
+ * an AT with a 386SX or 386DX, up to the DX-33. The coprocessor is a
+ * setting of its own (the 8087, the 287, the 387).
  */
 static const processor_t s_xt[] = {
     { X86_8088, 4772, "8088\n4.77 MHz" },
@@ -23,6 +22,12 @@ static const processor_t s_at[] = {
     { X86_80286, 6000, "80286\n6 MHz" },
     { X86_80286, 8000, "80286\n8 MHz" },
     { X86_80286, 12000, "80286\n12 MHz" },
+};
+static const processor_t s_386[] = {
+    { X86_80386SX, 16000, "80386SX\n16 MHz" },
+    { X86_80386, 20000, "80386DX\n20 MHz" },
+    { X86_80386, 25000, "80386DX\n25 MHz" },
+    { X86_80386, 33000, "80386DX\n33 MHz" },
 };
 
 /* The 8088 and 8086: conventional memory. The 286: 640 KB and extended
@@ -49,13 +54,17 @@ const processor_t *settings_processors(int machine, int *count)
         *count = COUNT(s_at);
         return s_at;
     }
+    if (machine == MACHINE_386) {
+        *count = COUNT(s_386);
+        return s_386;
+    }
     *count = COUNT(s_xt);
     return s_xt;
 }
 
 const memory_t *settings_memories(int cpu, int *count)
 {
-    if (cpu == X86_80286) {
+    if (cpu >= X86_80286) {
         *count = COUNT(s_mem_at);
         return s_mem_at;
     }
@@ -71,23 +80,29 @@ void settings_defaults(int machine)
         settings.khz = 6000;
         settings.ram_kb = 640;
         settings.ext_kb = 1024;
+    } else if (machine == MACHINE_386) {
+        settings.cpu = X86_80386;
+        settings.khz = 33000;
+        settings.ram_kb = 640;
+        settings.ext_kb = 4096;
     } else if (machine == MACHINE_XT) {
         settings.cpu = X86_8088;
         settings.khz = 4772;
         settings.ram_kb = 640;
         settings.ext_kb = 0;
     }
-    settings.video = machine == MACHINE_AT ? PC_EGA : PC_CGA;      /* (the coprocessor stays as chosen) */
+    settings.video = machine == MACHINE_386 ? VIDEO_V7 : machine == MACHINE_AT ? PC_EGA : PC_CGA;
+    /* (the coprocessor stays as chosen) */
 }
 
 /* Settings that don't make a machine go back to its defaults */
 static void validate(void)
 {
-    if (settings.machine == 2) {
+    if (settings.machine == 2 && settings.cpu < X86_80386) {
         /* the former Custom machine: the XT or the AT by its processor */
         settings.machine = settings.cpu == X86_80286 ? MACHINE_AT : MACHINE_XT;
     }
-    if (settings.machine > MACHINE_AT) {
+    if (settings.machine > MACHINE_386) {
         settings_defaults(MACHINE_XT);
         return;
     }
@@ -112,13 +127,16 @@ static void validate(void)
     if (!ok) {
         settings.ram_kb = m[n > 1 ? 1 : 0].ram_kb;
         settings.ext_kb = m[n > 1 ? 1 : 0].ext_kb;
-        if (settings.cpu != X86_80286) {
+        if (settings.cpu < X86_80286) {
             settings.ram_kb = 640;
             settings.ext_kb = 0;
         }
     }
-    if (settings.video > PC_VGA) {
+    if (settings.video > VIDEO_V7) {
         settings.video = PC_CGA;
+    }
+    if (settings.video == VIDEO_V7 && settings.machine != MACHINE_386) {
+        settings.video = PC_VGA;
     }
 }
 

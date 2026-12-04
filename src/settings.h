@@ -6,16 +6,22 @@
 
 /* The machine, kept in NVS (namespace "pc") */
 typedef struct {
-    uint8_t machine;        /* MACHINE_XT, MACHINE_AT */
+    uint8_t machine;        /* MACHINE_XT, MACHINE_AT, MACHINE_386 */
     uint8_t cpu;            /* x86_model_t */
-    uint16_t khz;           /* its clock: 4772, 6000, 8000, 12000 */
-    uint8_t fpu;            /* 1: the coprocessor beside it (the 8087, the 287) */
-    uint8_t video;          /* pc_video_t: CGA, Hercules, EGA, VGA */
+    uint16_t khz;           /* its clock: 4772, 6000, 8000, 12000, 16000, ... */
+    uint8_t fpu;            /* 1: the coprocessor beside it (the 8087, the 287, the 387) */
+    uint8_t video;          /* pc_video_t: CGA, Hercules, EGA, VGA; VIDEO_V7 the 386's Video Seven */
     uint16_t ram_kb;        /* conventional: 256, 512, 640 */
     uint16_t ext_kb;        /* extended (the 286): 0, 1024, ... */
 } settings_t;
 
-enum { MACHINE_XT, MACHINE_AT };
+/* (2 was a Custom machine once, never with a 386: an old 2 is the XT or AT
+   by its processor) */
+enum { MACHINE_XT, MACHINE_AT, MACHINE_386 };
+
+/* The Video row's fifth: the VGA a Video Seven's with 1 MB (pc_config_t.svga),
+   the 386's only */
+#define VIDEO_V7    4
 
 extern settings_t settings;
 

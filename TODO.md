@@ -14,17 +14,31 @@ smoke test boots FreeDOS from a hard disk (`pc = FREEDOS13.hdd` in the Pi's
 `~/sdlemu/smoke.conf`) on the default choices: real mode only.
 
 1. **A 386DX at 33 MHz.** The user asked for it (2026-12-03): sdlpc gets a
-   386DX-33 on the PC/AT's Processor row, the Tab5 a 386DX-20 (or a 386DX-16
-   or 386SX-16 if that's too slow), the MaTouch nothing. The core's 386, the
+   386DX-33, the Tab5 none in the end (too slow), the MaTouch nothing. The core's 386, the
    machine's part and their tests are esp32pc's `TODO.md` 1; here, once its
    core steps are in:
-   - `src/settings.c` (sdlpc's own): `{ X86_80386, 33000, "80386DX\n33 MHz" }`
-     after the 286s, with the AT's memory rows. `src/main.c` follows
-     esp32pc's `main/main.c` for the rest (the AT's tests that become "the
-     286 or later", "with a 387" in the status line).
-   - `CMakeLists.txt`: the 386 compiled in, however esp32pc's item switches
-     it on for the host builds; sdlemu's build check (`tools/ci_build.sh`)
-     without new warnings.
+   - Done 2026-12-04: a machine of its own, "386" beside the PC/XT and PC/AT
+     (the user's call), in `src/settings.c` and `src/main.c`: the 386SX-16,
+     DX-20, DX-25 and DX-33 (its default), VGA, `640 KB + 4 MB`, the AT's
+     memory rows; the status line "A 386: an 80386DX at 33 MHz with a 387",
+     V86 mode and paging. The core's 386 is compiled for the host builds
+     (`X86_HAS_386` off `ESP_PLATFORM`); the boards offer none (the Tab5
+     ran a DX-20 at 43% of real time: esp32pc's `TODO.md` 1).
+   - Done 2026-12-04: its Super VGA, the user's choice: a Video Seven VGA
+     with 1 MB (esp32pc's CLAUDE.md, "The Video Seven VGA"), the Video
+     row's fifth button, "Video 7", the 386's only and its default
+     (`VIDEO_V7`, NVS `video` 4); the status line's "Video Seven VGA (1
+     MB)". Checked headless (`SDL_VIDEO_DRIVER=offscreen`, the console's `T`
+     and `s`): Windows 3.1 in 386 Enhanced Mode at 1024 x 768 x 256 with
+     its Video 7 drivers, here and on the Pi.
+   - Done 2026-12-04, on the Pi 5 (headless, `../sdlemu/tools/pi.sh sdlpc
+     build`, a scratch data folder): the DX-33 at 100% with the emulation's
+     thread at 12-20% of a core: the benchmark floppy, TOPBENCH looping in
+     DOS and in a DOS box under 386 Enhanced Mode, Windows 3.1 at 1024 x
+     768 x 256 idle and with Flying Windows (the window's thread 13-24%);
+     DOS at its prompt took 41% until the core's segment windows were fixed
+     (esp32pc's CLAUDE.md, the lessons): 12%. Not yet in a window by hand,
+     with sound, here or on the Pi.
    - Checked by: Windows 3.1 in 386 Enhanced Mode in the window (`win /3`,
      Help > About, a DOS box windowed and full screen), on the Linux PC and
      the Pi (an image in `~/sdlemu/pc/`, kept out of git), `i`'s speed line
