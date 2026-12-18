@@ -11,7 +11,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
-#include <pthread.h>
+#include "emu/thread.h"
 #include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
@@ -44,8 +44,7 @@ static void *alloc_table(uint32_t pages)
 
 static void *alloc_ram(uint32_t bytes)
 {
-    void *p = NULL;
-    return posix_memalign(&p, 4096, (bytes + 4095) & ~4095u) == 0 ? p : NULL;
+    return SDL_aligned_alloc(4096, (bytes + 4095) & ~4095u);  /* (SDL_aligned_free()) */
 }
 
 static void reserve_memory(void)
@@ -63,11 +62,10 @@ static void reserve_memory(void)
  * (the boards' task on core 0; SDL's semaphore for its notification: macOS
  * hasn't POSIX's unnamed ones, sem_init() fails there) ---- */
 
-static pthread_t s_copier;
 static bool s_copier_running;
 static SDL_Semaphore *s_copy_wanted;
 
-static void *copier_thread(void *arg)
+static int copier_thread(void *arg)
 {
     (void)arg;
     for (;;) {
@@ -76,7 +74,7 @@ static void *copier_thread(void *arg)
         }
         pc_copy_picture();
     }
-    return NULL;
+    return 0;
 }
 
 static void picture_ready(void)
@@ -89,14 +87,14 @@ static void picture_ready(void)
 /* ---- Starting ---- */
 
 /* The presenter and the console's screenshots draw lines at once */
-static pthread_mutex_t s_render_mutex = PTHREAD_MUTEX_INITIALIZER;
+static emu_mutex_t s_render_mutex = EMU_MUTEX_INIT;
 
 static void render_lock(bool take)
 {
     if (take) {
-        pthread_mutex_lock(&s_render_mutex);
+        emu_mutex_lock(&s_render_mutex);
     } else {
-        pthread_mutex_unlock(&s_render_mutex);
+        emu_mutex_unlock(&s_render_mutex);
     }
 }
 
@@ -151,7 +149,7 @@ static bool start(void)
     uint32_t ext = at ? settings.ext_kb : 0;
     if (s_cfg.ram == NULL || PC_RAM_BYTES(ext) > s_ram_bytes) {
         /* more than was reserved (the boards restart into it) */
-        free(s_cfg.ram);
+        SDL_aligned_free(s_cfg.ram);
         s_ram_bytes = PC_RAM_BYTES(ext);
         s_cfg.ram = alloc_ram(s_ram_bytes);
         if (s_cfg.ram == NULL) {
@@ -182,8 +180,7 @@ static bool start(void)
     if (!s_copier_running && !s_copy_wanted) {
         s_copy_wanted = SDL_CreateSemaphore(0);
     }
-    if (!s_copier_running && s_copy_wanted && pthread_create(&s_copier, NULL, copier_thread, NULL) == 0) {
-        pthread_detach(s_copier);
+    if (!s_copier_running && s_copy_wanted && emu_thread_start("copier", copier_thread, NULL)) {
         s_copier_running = true;
     }
     s_cfg.picture_ready = s_copier_running ? picture_ready : NULL;

@@ -7,7 +7,7 @@
 # independent, its own BIOS), the runtime sdlemu's (../sdlemu), the x86,
 # the uPD765 and the OPL (emu8950) esp32emu's (../esp32emu): all four
 # cloned side by side.
-cmake_minimum_required(VERSION 3.20)
+cmake_minimum_required(VERSION 3.21)
 project(sdlpc C)
 
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
@@ -34,6 +34,7 @@ sdlemu_add_cores(sdlpc x86 upd765 emu8950 diskspace)
 # The web page's packer: dropped files and folders onto a FAT image
 sdlemu_embed(sdlpc "${ESP32PC_DIR}/main/web/pcfiles.js" pcfiles_js)
 target_link_libraries(sdlpc PRIVATE sdlemu)
-target_compile_options(sdlpc PRIVATE -Wall -Wextra -Wno-unused-parameter -Wno-unused-result -Wno-unused-function)
+sdlemu_runtime_dlls(sdlpc)
+sdlemu_warnings(sdlpc -Wno-unused-result -Wno-unused-function)
 
 install(TARGETS sdlpc)
