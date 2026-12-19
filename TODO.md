@@ -92,3 +92,24 @@ smoke test boots FreeDOS from a hard disk (`pc = FREEDOS13.hdd` in the Pi's
    Windows 3.0 Setup's `device=C:\WINDOWS\smartdrv.sys` in CONFIG.SYS. That
    driver refuses DOS 6.22, real hardware too; it is not an emulation fault.
    Remove the line: DOS's own `SMARTDRV.EXE` in AUTOEXEC.BAT does the caching.
+
+7. **A 486, and the 386 and 486 in the debugger** (the user's request,
+   2026-12-19). The 386 is item 1 (the 386SX-16 to DX-33, Windows 3.1's
+   386 Enhanced Mode at 100% on the Pi; left there: the checks by hand).
+   Next, desktop only as the 386 (the boards' firmware as it is):
+   - **A 486** beside the 386 on the Model row, say the 486SX-25, DX-33 and
+     DX2-66. The core's part goes into esp32pc's `TODO.md`: what the 486
+     adds to the 386 (BSWAP, XADD, CMPXCHG, INVD, WBINVD, INVLPG), the FPU
+     on the chip (the DX's; none on the SX), CR0's NE, WP, AM, NW and CD,
+     EFLAGS' AC with the alignment check, CPUID on the later ones, the 8 KB
+     cache as timing only, and the clock doubling of the DX2.
+   - **The debugger** (esp32emu's `x86_dbg.c`): it shows the 286's view on
+     the 386 too, the 16-bit registers and 24-bit addresses. Wanted: EAX to
+     ESP, EIP, EFLAGS, FS, GS, CR0 and CR3, addresses past 16 MB, linear
+     addresses through the descriptors in protected mode and V86, and the
+     disassembler's 32-bit forms. The esp32emu Debugger user manual (the
+     user's claude.ai doc) says this in its Limitations and its machine
+     table ("a 486 planned"): change both when it lands.
+   - **Checks**: TOPBENCH on each model against published figures (as the
+     386's were), Windows 3.11 and a DOS extender (DOS/4GW) game on the
+     486, and the debugger stepping 32-bit code.
