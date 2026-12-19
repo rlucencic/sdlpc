@@ -138,6 +138,8 @@ smoke test boots FreeDOS from a hard disk (`pc = FREEDOS13.hdd` in the Pi's
      30%; the debugger's registers and disassembly in WIN386's ring 0 code
      and a DOS box (V86), through its protocol. Windows for Workgroups 3.11
      and DOOM 1.1 (DOS/4GW) on the DX2, at 100% on the Pi 5 (73% and 75%
-     of a core). Left: DOOM's speed against a real DX2 (its timedemo 31.3
-     fps here), the debugger stepping from VS Code, the window by hand,
-     sound.
+     of a core). DOOM's speed against real 486s (2026-12-19): DOOM 1.9's
+     benchmark, demo3, 27.2 fps on the DX2-66 (real ones 24.7-34.6 with
+     VLB video), 19.2 on the DX-33, 14.9 on the SX-25 (esp32pc's CLAUDE.md,
+     "The 486"). Left: the debugger stepping from VS Code, the window by
+     hand, sound.
