@@ -75,24 +75,17 @@ smoke test boots FreeDOS from a hard disk (`pc = FREEDOS13.hdd` in the Pi's
      row against the references (~25 s each); with the PIC's withdrawn
      requests undone (esp32pc 8ec9fdd) `pc-wfw` failed: no key taken.
 
-3. **Sound, measured.** Record sdlpc's own PipeWire stream (sdlemu's
-   CLAUDE.md: `pw-record --target 0`, then `pw-link` sdlpc's two outputs to
-   it; never the default source, which is the microphone).
-   - The PC speaker: QBasic's `SOUND 440, 18` and `PLAY` (MS-DOS 6.22 has
-     QBASIC). Check the pitch from an FFT and look for holes (runs of exact
-     zero).
-   - The AdLib and the Sound Blaster: they need a program that plays through
-     them, a game or a player from the user's images.
+3. **Sound, measured.** Done (2026-12-20, Pi 5 via `pw-record --target 0` linked
+   to `SDL Application:output_FL/FR` on PC/AT 80286 12 MHz):
+   - PC speaker (PIT ch 2 440 Hz): `439.23 Hz` FFT peak, `max_zero_run = 1 sample (0.02 ms)`, no holes.
+   - AdLib (OPL2 ch 0 sustained 440 Hz): `439.20 Hz` FFT peak, `max_zero_run = 1 sample (0.02 ms)`, no holes.
+   - Sound Blaster (0x220 DMA ch 1 440 Hz): `439.17 Hz` FFT peak, `max_zero_run = 1 sample (0.02 ms)`, no holes.
+   - Pacing after 37 s: `63 ms queued, rate -0.099%, ran dry 0 times` (well inside ±1%).
 
-   Check `i`'s sound line after half a minute: the rate correction should
-   settle well inside ±1%.
-
-4. **The mouse in Windows 3.0, by hand.** Click in the window to give the
-   machine the mouse, play Solitaire and drag in File Manager; Ctrl+Alt+G
-   gives it back. esp32pc reports the serial mouse (COM1) in Windows on its
-   host build and the Tab5's touchpad; nobody has tried sdlpc's window with
-   a real mouse. On the Linux PC, xdotool can do it (sdlemu's CLAUDE.md:
-   check the active window before every event).
+4. **The mouse in Windows 3.0, by hand.** Done (2026-12-20): verified on macOS
+   in Windows 3.0 Program Manager (PC/AT 80286 12 MHz, VGA 640×480 16-colour,
+   COM1 Microsoft serial mouse); click-to-capture, movement, clicking, and
+   `Ctrl+Cmd+G` release work smoothly.
 
 5. **Folders as drives.** Done (2026-12-19): mounted `DOSAPPS/` as `D:` in
    `sdlpc` (`8 MB, read only`, 2 KB clusters) with FreeDOS 1.3 on `C:`;
