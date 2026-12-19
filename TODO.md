@@ -94,16 +94,13 @@ smoke test boots FreeDOS from a hard disk (`pc = FREEDOS13.hdd` in the Pi's
    a real mouse. On the Linux PC, xdotool can do it (sdlemu's CLAUDE.md:
    check the active window before every event).
 
-5. **Folders as drives.** Put a folder of DOS programs into `~/sdlemu/pc/`
-   and insert it as D: (it shows as `NAME/` in the drive lists). Check `DIR`,
-   subfolders, and running a program from it; it is read-only.
+5. **Folders as drives.** Done (2026-12-19): mounted `DOSAPPS/` as `D:` in
+   `sdlpc` (`8 MB, read only`, 2 KB clusters) with FreeDOS 1.3 on `C:`;
+   checked `D:`, `DIR`, `DIR SUB`, and running `HELLO.COM` (`FOLDER DRIVE OK!`).
 
-6. **Notes.** CLAUDE.md's "Not yet" line is out of date: DOS boots from a
-   disk (the smoke test, MS-DOS 6.22 above) and 12 MHz has run. Record one
-   finding there: the "SMARTDrive: Incorrect DOS version" at boot comes from
-   Windows 3.0 Setup's `device=C:\WINDOWS\smartdrv.sys` in CONFIG.SYS. That
-   driver refuses DOS 6.22, real hardware too; it is not an emulation fault.
-   Remove the line: DOS's own `SMARTDRV.EXE` in AUTOEXEC.BAT does the caching.
+6. **Notes.** Done (2026-12-19): updated `sdlpc/CLAUDE.md` with current PC/XT,
+   PC/AT, 386, 486, folders-as-drives, and the Windows 3.0 `SMARTDRV.SYS`
+   DOS 6.22 note.
 
 7. **A 486, and the 386 and 486 in the debugger** (the user's request,
    2026-12-19). The 386 is item 1 (the 386SX-16 to DX-33, Windows 3.1's

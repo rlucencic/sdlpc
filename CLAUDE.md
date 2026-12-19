@@ -33,8 +33,13 @@ https://hobbesgram.org/ (the user, 2026-12-03); the installed DOS and
 Windows disks and OS/2 1.1's are in `~/sdlemu/pc` (`WIN30.hdd`, `WIN31.hdd`,
 `OS2.hdd`), how they were made in esp32pc's CLAUDE.md (Testing).
 
-Checked on the Pi (2026-11-15, headless): the PC/XT (8088, CGA, 640 KB)
-and the PC/AT (286, EGA, 1 MB extended) at 100%, 60 frames a second, to the
-BIOS's "No boot disk"; the web page serves the packer (`/machine.js`).
-Not yet: DOS from a disk (none here), the window by hand, sound heard,
-folders as drives, the mouse, 8 and 12 MHz.
+Checked on the Pi and Mac (headless and smoke tests): PC/XT (8088), PC/AT
+(286, 12 MHz, Windows 3.0 Standard Mode), 386 (DX-33, Video Seven 1024 x
+768 x 256, Windows 3.1 386 Enhanced Mode), and 486 (SX-25/DX-33/DX2-66,
+Windows for Workgroups 3.11, DOOM 1.1/1.9, FreeDOS 1.3); folders as drives
+(`NAME/` as D: — `DIR`, subfolders, and running `.COM` programs).
+Note: "SMARTDrive: Incorrect DOS version" at boot comes from Windows 3.0
+Setup's `device=C:\WINDOWS\smartdrv.sys` in CONFIG.SYS (it refuses DOS 6.22
+on real hardware too; remove that line and use DOS 6.22's `SMARTDRV.EXE`).
+Left: interactive mouse/window check by hand and recorded PipeWire audio
+measurement.
