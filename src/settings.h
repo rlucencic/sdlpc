@@ -6,21 +6,24 @@
 
 /* The machine, kept in NVS (namespace "pc") */
 typedef struct {
-    uint8_t machine;        /* MACHINE_XT, MACHINE_AT, MACHINE_386 */
+    uint8_t machine;        /* MACHINE_XT, MACHINE_AT, MACHINE_386, MACHINE_486 */
     uint8_t cpu;            /* x86_model_t */
-    uint16_t khz;           /* its clock: 4772, 6000, 8000, 12000, 16000, ... */
-    uint8_t fpu;            /* 1: the coprocessor beside it (the 8087, the 287, the 387) */
-    uint8_t video;          /* pc_video_t: CGA, Hercules, EGA, VGA; VIDEO_V7 the 386's Video Seven */
+    uint16_t khz;           /* its clock: 4772, 6000, 8000, 12000, 16000, ...; the DX2's its
+                               bus's (33000: the core twice it, settings_cpu_khz()) */
+    uint8_t fpu;            /* 1: the coprocessor beside it (the 8087, the 287, the 387; the
+                               486s' their own: the DX's built in, the SX none) */
+    uint8_t video;          /* pc_video_t: CGA, Hercules, EGA, VGA; VIDEO_V7 the 386's and 486's
+                               Video Seven */
     uint16_t ram_kb;        /* conventional: 256, 512, 640 */
     uint16_t ext_kb;        /* extended (the 286): 0, 1024, ... */
 } settings_t;
 
 /* (2 was a Custom machine once, never with a 386: an old 2 is the XT or AT
    by its processor) */
-enum { MACHINE_XT, MACHINE_AT, MACHINE_386 };
+enum { MACHINE_XT, MACHINE_AT, MACHINE_386, MACHINE_486 };
 
 /* The Video row's fifth: the VGA a Video Seven's with 1 MB (pc_config_t.svga),
-   the 386's only */
+   the 386's and 486's only */
 #define VIDEO_V7    4
 
 extern settings_t settings;
@@ -39,6 +42,11 @@ typedef struct {
 
 const processor_t *settings_processors(int machine, int *count);
 const memory_t *settings_memories(int cpu, int *count);
+
+/* The processor's own clock, kHz (the DX2's twice its bus's) */
+unsigned settings_cpu_khz(void);
+/* The coprocessor: the setting, or the 486's own (the DX's, not the SX's) */
+bool settings_has_fpu(void);
 
 /* The machine's defaults (choosing a machine on the setup screen) */
 void settings_defaults(int machine);

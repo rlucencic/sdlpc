@@ -1,8 +1,8 @@
 <h1 align="center">sdlpc</h1>
 
 <p align="center">
-  <b>An IBM PC/XT, PC/AT or 386 in an SDL 3 window on Linux or macOS.</b><br>
-  The PC/XT (an 8088 at 4.77 MHz, or an 8086 at 8 MHz), the PC/AT (an 80286 at 6, 8 or 12 MHz, with up to 15 MB of extended memory and protected mode) and a 386 (an 80386SX at 16 MHz or a DX at 20, 25 or 33 MHz), a CGA, Hercules, EGA or VGA card (the 386's a Video Seven Super VGA too), an AdLib and a Sound Blaster, an 8087, 287 or 387 coprocessor, two floppy drives and two hard disks for disk images or folders, a serial mouse, a printer port, a built-in BIOS: no ROM images needed.
+  <b>An IBM PC/XT, PC/AT, 386 or 486 in an SDL 3 window on Linux or macOS.</b><br>
+  The PC/XT (an 8088 at 4.77 MHz, or an 8086 at 8 MHz), the PC/AT (an 80286 at 6, 8 or 12 MHz, with up to 15 MB of extended memory and protected mode), a 386 (an 80386SX at 16 MHz or a DX at 20, 25 or 33 MHz) and a 486 (an 80486SX at 25 MHz, a DX at 33 or a DX2 at 66), a CGA, Hercules, EGA or VGA card (the 386's and 486's a Video Seven Super VGA too), an AdLib and a Sound Blaster, an 8087, 287 or 387 coprocessor (the 486DX's on the chip), two floppy drives and two hard disks for disk images or folders, a serial mouse, a printer port, a built-in BIOS: no ROM images needed.
 </p>
 
 <p align="center">
@@ -79,10 +79,13 @@ It belongs to the SDL desktop family of the ESP32 emulators:
   memory and protected mode services.
 - **The 386**: real, protected and V86 mode, paging, a 387; MS-DOS with EMM386, Windows
   3.1's 386 Enhanced Mode with its DOS boxes.
+- **The 486**: the 386's and its own instructions (BSWAP, XADD, CMPXCHG, CPUID on the DX2,
+  INVLPG), the FPU on the chip, the alignment check, its clocks with an 8 KB cache; the
+  DX2-66 at full speed on the Pi 5 in Windows 3.1's 386 Enhanced Mode.
 - **CGA and Hercules**, drawn from the 6845's registers; **EGA and VGA** with 256 KB in
   four planes and the cards' logic, drawn from their registers: mode 13h, mode X, 640 x 480
   in 16 colours, 80 x 50 text, the split screen, panning, the VGA's DAC.
-- **A Video Seven VGA** on the 386: 1 MB, 256 or 16 colours up to 1024 x 768, 132-column
+- **A Video Seven VGA** on the 386 and 486: 1 MB, 256 or 16 colours up to 1024 x 768, 132-column
   text, its hardware mouse pointer, its BIOS's functions and VESA's. Windows 3.1's own Video 7 drivers (up to 1024 x 768 in 256 colours, in 386
   Enhanced and Standard Mode) and its Super VGA driver (800 x 600 in 16) run on it.
 - **The speaker**, an **AdLib** (OPL2 through emu8950) and a **Sound Blaster 2.0**
@@ -170,7 +173,7 @@ images are remembered across starts. `build/sdlpc --help` lists the options.
 ```mermaid
 flowchart LR
   subgraph emu [Emulation thread]
-    EMU["8088 · 8086 · 80286 · 80386 · 8087/287/387<br>8259 · 8253 · 8255 · 8237 · 765<br>CGA · Hercules · EGA · VGA · Video Seven · AdLib · SB"]
+    EMU["8088 · 8086 · 80286 · 80386 · 80486 · 8087/287/387<br>8259 · 8253 · 8255 · 8237 · 765<br>CGA · Hercules · EGA · VGA · Video Seven · AdLib · SB"]
   end
   subgraph main [Main thread]
     WIN["Window · setup screen<br>SDL 3"]

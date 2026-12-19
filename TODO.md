@@ -113,3 +113,19 @@ smoke test boots FreeDOS from a hard disk (`pc = FREEDOS13.hdd` in the Pi's
    - **Checks**: TOPBENCH on each model against published figures (as the
      386's were), Windows 3.11 and a DOS extender (DOS/4GW) game on the
      486, and the debugger stepping 32-bit code.
+   - Done 2026-12-19: the 486 machine ("486" on the Machine row: the
+     486SX-25, DX-33 and DX2-66, its default, the DX2's `khz` its bus's
+     33000; the Coprocessor row "Built in", the SX's "None"; the Video
+     Seven, 640 KB + 15 MB), the core's part (esp32pc's `TODO.md` 6,
+     CLAUDE.md "The 486"), the debugger's 32-bit view and the
+     disassembler's 32-bit forms (esp32emu's `x86_dbg.c`, `x86_dis.c`).
+     TOPBENCH: the SX-25 109, the DX-33 133, the DX2-66 186, within or by
+     the database's real 486s; Windows 3.1 in 386 Enhanced Mode with a DOS
+     box; on the Pi 5 (headless) all three at 100% of real time, the DX2-66
+     61-64% of a core in DOS and under Windows, the DX-33 38%, the SX-25
+     30%; the debugger's registers and disassembly in WIN386's ring 0 code
+     and a DOS box (V86), through its protocol. Windows for Workgroups 3.11
+     and DOOM 1.1 (DOS/4GW) on the DX2, at 100% on the Pi 5 (73% and 75%
+     of a core). Left: DOOM's speed against a real DX2 (its timedemo 31.3
+     fps here), the debugger stepping from VS Code, the window by hand,
+     sound.

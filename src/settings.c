@@ -11,8 +11,10 @@ settings_t settings;
 
 /* The PC/XT: IBM's 4.77 MHz 8088, or an 8086 at 8 MHz (the turbo XTs'). The
  * PC/AT: IBM's 6 MHz 80286, its 8 MHz one and the clones' 12 MHz. The 386:
- * an AT with a 386SX or 386DX, up to the DX-33. The coprocessor is a
- * setting of its own (the 8087, the 287, the 387).
+ * an AT with a 386SX or 386DX, up to the DX-33. The 486: an AT with a
+ * 486SX-25, DX-33 or DX2-66 (its khz the bus's 33 MHz). The coprocessor is
+ * a setting of its own (the 8087, the 287, the 387); the 486DX's is on the
+ * chip, the SX has none.
  */
 static const processor_t s_xt[] = {
     { X86_8088, 4772, "8088\n4.77 MHz" },
@@ -28,6 +30,11 @@ static const processor_t s_386[] = {
     { X86_80386, 20000, "80386DX\n20 MHz" },
     { X86_80386, 25000, "80386DX\n25 MHz" },
     { X86_80386, 33000, "80386DX\n33 MHz" },
+};
+static const processor_t s_486[] = {
+    { X86_80486SX, 25000, "80486SX\n25 MHz" },
+    { X86_80486, 33000, "80486DX\n33 MHz" },
+    { X86_80486DX2, 33000, "80486DX2\n66 MHz" },
 };
 
 /* The 8088 and 8086: conventional memory. The 286: 640 KB and extended
@@ -58,6 +65,10 @@ const processor_t *settings_processors(int machine, int *count)
         *count = COUNT(s_386);
         return s_386;
     }
+    if (machine == MACHINE_486) {
+        *count = COUNT(s_486);
+        return s_486;
+    }
     *count = COUNT(s_xt);
     return s_xt;
 }
@@ -85,13 +96,18 @@ void settings_defaults(int machine)
         settings.khz = 33000;
         settings.ram_kb = 640;
         settings.ext_kb = 4096;
+    } else if (machine == MACHINE_486) {
+        settings.cpu = X86_80486DX2;
+        settings.khz = 33000;
+        settings.ram_kb = 640;
+        settings.ext_kb = 15360;
     } else if (machine == MACHINE_XT) {
         settings.cpu = X86_8088;
         settings.khz = 4772;
         settings.ram_kb = 640;
         settings.ext_kb = 0;
     }
-    settings.video = machine == MACHINE_386 ? VIDEO_V7 : machine == MACHINE_AT ? PC_EGA : PC_CGA;
+    settings.video = machine >= MACHINE_386 ? VIDEO_V7 : machine == MACHINE_AT ? PC_EGA : PC_CGA;
     /* (the coprocessor stays as chosen) */
 }
 
@@ -102,7 +118,7 @@ static void validate(void)
         /* the former Custom machine: the XT or the AT by its processor */
         settings.machine = settings.cpu == X86_80286 ? MACHINE_AT : MACHINE_XT;
     }
-    if (settings.machine > MACHINE_386) {
+    if (settings.machine > MACHINE_486) {
         settings_defaults(MACHINE_XT);
         return;
     }
@@ -135,9 +151,19 @@ static void validate(void)
     if (settings.video > VIDEO_V7) {
         settings.video = PC_CGA;
     }
-    if (settings.video == VIDEO_V7 && settings.machine != MACHINE_386) {
+    if (settings.video == VIDEO_V7 && settings.machine < MACHINE_386) {
         settings.video = PC_VGA;
     }
+}
+
+unsigned settings_cpu_khz(void)
+{
+    return settings.khz * (settings.cpu == X86_80486DX2 ? 2u : 1u);
+}
+
+bool settings_has_fpu(void)
+{
+    return X86_IS486(settings.cpu) ? settings.cpu != X86_80486SX : settings.fpu != 0;
 }
 
 void settings_load(void)
