@@ -44,7 +44,8 @@ smoke test boots FreeDOS from a hard disk (`pc = FREEDOS13.hdd` in the Pi's
      the Pi (an image in `~/sdlemu/pc/`, kept out of git), `i`'s speed line
      at 100% (the host runs the AT ~200 times real time: no speed question
      at 33 MHz), and the smoke test's entries as before. Then 386 Enhanced
-     Mode as a smoke test entry too, as 2 does for 3.0's Standard Mode.
+     Mode as a smoke test entry too, as 2 does for 3.0's Standard Mode
+     (done 2026-12-19: 2).
 
    Small here; it waits for esp32pc's core work.
 
@@ -62,6 +63,17 @@ smoke test boots FreeDOS from a hard disk (`pc = FREEDOS13.hdd` in the Pi's
    286's protected mode. Today nothing checks either nightly. Look at the
    recorded reference at its own size, and run the suite twice: the picture
    must not depend on timing (sdlemu's CLAUDE.md, Lessons).
+   - Done 2026-12-19, three entries (sdlemu's `smoke.py`, CLAUDE.md's
+     smoke row): `pc-win30` (the AT's 286 at 12 MHz, VGA, 4 MB, Windows
+     3.0 in Standard Mode), `pc-win31` (the 386: 386 Enhanced Mode, the
+     Video Seven at 1024 x 768 x 256; an image set up on the 386, the
+     286's lacking WIN386.EXE) and `pc-wfw` (the 486, WfW 3.11), images in
+     the Pi's smoke.conf. Each boots DOS in warp, types `win notepad`, two
+     lines into Notepad through Windows' keyboard driver and Alt+H, A:
+     the About box names 3.1's mode, 3.0's counts the characters (102 of
+     102), WfW's the memory free (19,780 KB of 15 MB). Passed twice in a
+     row against the references (~25 s each); with the PIC's withdrawn
+     requests undone (esp32pc 8ec9fdd) `pc-wfw` failed: no key taken.
 
 3. **Sound, measured.** Record sdlpc's own PipeWire stream (sdlemu's
    CLAUDE.md: `pw-record --target 0`, then `pw-link` sdlpc's two outputs to
