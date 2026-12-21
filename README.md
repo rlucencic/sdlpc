@@ -175,6 +175,28 @@ To start a prepared image named `WFW311V7.hdd`, run
 `build/sdlpc -S --choice Machine=486 --choice 'Video=Video 7' ~/sdlemu/pc/WFW311V7.hdd`
 and type `win` at the DOS prompt.
 
+### Windows 95 RTM on the 486
+
+Start a prepared disk with
+`build/sdlpc -S --choice Machine=486 --choice 'Video=Video 7' ~/sdlemu/pc/WIN95V7.hdd`.
+To install from your own media, start with a bootable MS-DOS 6.22 FAT16
+disk (256 MB tested). Put the CD's `WIN95` directory under
+`~/sdlemu/pc/W95RTM/` and select `W95RTM/` as D: on the Disks page before
+booting. At the DOS prompt run `D:`, `CD WIN95`, then `SETUP`.
+Choose Typical, skip the startup floppy, and use your own product ID.
+
+Windows detects **Video Seven VRAM/VRAM II/1024i**. In Display Properties,
+select 256 Color and 1024 × 768 on the Settings tab, then restart.
+The desktop boots without D: afterwards. Keep the installation files
+available for adding components. A windowed MS-DOS Prompt can drop
+characters and leave marks along the top edge of the display.
+
+For the English desktop smoke test, disable the Welcome screen at startup,
+shut down Windows, and set `pc-win95 = WIN95V7.hdd` in `~/sdlemu/smoke.conf`.
+The test opens Notepad, types text and right-clicks through the serial
+mouse. The console command `M dx dy buttons` sends relative motion with
+button mask 1 for left, 2 for right or 0 to release both.
+
 ## How it works
 
 ```mermaid

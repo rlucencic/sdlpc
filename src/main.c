@@ -887,11 +887,22 @@ static void console_info(char *buf, size_t len)
 
 /*   k <hex>            tap the key with that scan code (set 1; E0xx extended)
  *   K <hex> <0|1>      key down (1) or up (0)
+ *   M <dx> <dy> <buttons>   serial mouse motion, 1 left and 2 right
  *   T <text>           type text (\n Enter)
  */
 static bool console_command(const char *line)
 {
     switch (line[0]) {
+    case 'M': {
+        int dx, dy, buttons;
+        char extra;
+        if (sscanf(line + 1, "%d %d %d %c", &dx, &dy, &buttons, &extra) != 3 ||
+            dx < -32768 || dx > 32767 || dy < -32768 || dy > 32767 || buttons < 0 || buttons > 3) {
+            return false;
+        }
+        hid_mouse(dx, dy, (uint8_t)buttons);
+        return true;
+    }
     case 'k': {
         unsigned code = strtoul(line + 1, NULL, 16);
         pc_key((uint16_t)code, true);
