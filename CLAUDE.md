@@ -14,7 +14,9 @@ project is the glue.
 | `src/settings.c` | esp32pc's, over `emu/nvs.h` (section `pc`), the Tab5's processor and memory rows |
 | `CMakeLists.txt` | `sdlemu_embed()` builds in esp32pc's `main/web/pcfiles.js` (the web page's packer) as `pcfiles_js` |
 
-Keep `src/main.c` in step with esp32pc's `main/main.c`.
+Keep `src/main.c` in step with esp32pc's `main/main.c`. sdlpc's own: the
+fifth drive, "CD-ROM" (`CD_DRIVE`: `.iso` images into esp32pc's `atapi.c`,
+which the boards don't build; esp32pc's CLAUDE.md, "The CD-ROM").
 
 ## Build, run, check
 

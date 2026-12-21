@@ -199,6 +199,31 @@ text in a DOS window and check that the desktop stays intact.
 The console command `M dx dy buttons` sends relative motion with
 button mask 1 for left, 2 for right or 0 to release both.
 
+### CD-ROM
+
+The AT, 386 and 486 machines have an ATAPI CD-ROM drive on the secondary
+IDE channel (170h, IRQ 15) for data CDs as `.iso` images. Put one in the
+**CD-ROM** drive on the Disks page, or name it on the command line after
+the hard disk:
+`build/sdlpc -S --choice Machine=486 --choice 'Video=Video 7' ~/sdlemu/pc/WIN95CD.hdd ~/sdlemu/pc/mydisc.iso`.
+The drive appears with the first image and stays, empty, after an eject,
+so start the machine with a disc in. Discs can be changed while it runs.
+Audio tracks (CUE/BIN) aren't supported.
+
+- **DOS** needs a CD-ROM driver and an extension: for example
+  `DEVICE=C:\UDVD2.SYS /D:SDLCD` in CONFIG.SYS and `SHSUCDX /D:SDLCD` (or
+  MS-DOS's `MSCDEX /D:SDLCD`) in AUTOEXEC.BAT. The disc is then the next
+  drive letter.
+- **Windows 95** has its own driver. Start it once with a disc in, run
+  Start > Run `control sysdm.cpl,Add New Hardware` and let it search: it
+  finds a second **Standard IDE/ESDI Hard Disk Controller**. Click Finish,
+  restart, and the disc is D: in Explorer, with no DOS drivers. With the
+  DOS drivers above instead, it uses them in MS-DOS compatibility mode.
+
+`WIN95CD.hdd` is `WIN95V7.hdd` set up that way. The `pc-win95-cd` smoke test
+(`pc-win95-cd = WIN95CD.hdd` in `~/sdlemu/smoke.conf`) makes its own ISO and
+opens its README.TXT in Notepad.
+
 ## How it works
 
 ```mermaid

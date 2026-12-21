@@ -133,3 +133,10 @@ smoke test boots FreeDOS from a hard disk (`pc = FREEDOS13.hdd` in the Pi's
      VLB video), 19.2 on the DX-33, 14.9 on the SX-25 (esp32pc's CLAUDE.md,
      "The 486"). Left: the debugger stepping from VS Code, the window by
      hand, sound.
+
+8. **Windows 95 and a CD-ROM.** Done 2026-12-21 (esp32pc's `TODO.md` 7,
+   CLAUDE.md "The CD-ROM"): the Disks page's fifth drive, "CD-ROM" (`.iso`
+   files; the web page takes uploads up to 800 MB), on the AT, 386 and 486;
+   Windows 95 reads it through its own driver after Add New Hardware
+   (`WIN95CD.hdd`, the `pc-win95-cd` smoke test). Left: C: in MS-DOS
+   compatibility mode under Windows 95, OSR 2.5, an NE2000.

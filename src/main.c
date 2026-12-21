@@ -465,11 +465,12 @@ static const emu_choice_t choices[CHOICES] = {
 
 /* ---- Disks: two floppy drives, two hard disks ---- */
 
-#define DRIVES      (PC_FLOPPIES + PC_HARD_DISKS)
+#define CD_DRIVE   (PC_FLOPPIES + PC_HARD_DISKS)
+#define DRIVES     (CD_DRIVE + 1)
 #define MB(n)       ((uint32_t)(n) * 1024 * 1024 / 516096 * 516096)    /* whole cylinders */
 
-static const char *const extensions[] = { ".img", ".ima", ".vfd", ".flp", ".hdd", ".vhd", NULL };
-static const char *const drive_names[DRIVES] = { "A:", "B:", "C:", "D:" };
+static const char *const extensions[] = { ".img", ".ima", ".vfd", ".flp", ".hdd", ".vhd", ".iso", NULL };
+static const char *const drive_names[DRIVES] = { "A:", "B:", "C:", "D:", "CD-ROM" };
 static const disks_size_t sizes[] = {
     { 1474560, "1.44 MB floppy (3.5\")" },
     { 737280, "720 KB floppy (3.5\")" },
@@ -504,11 +505,18 @@ static bool hd_name(const char *name)
 
 static bool disk_accepts(int drive, const char *name)
 {
-    return (drive >= PC_FLOPPIES) == hd_name(name);
+    size_t n = strlen(name);
+    if (n > 4 && !strcasecmp(name + n - 4, ".iso")) {
+        return drive == CD_DRIVE;
+    }
+    return drive != CD_DRIVE && (drive >= PC_FLOPPIES) == hd_name(name);
 }
 
 static uint32_t disk_default_size(int drive)
 {
+    if (drive == CD_DRIVE) {
+        return 0;
+    }
     return drive >= PC_FLOPPIES ? MB(32) : 1474560;
 }
 
@@ -563,7 +571,7 @@ static void run_frame(void)
         last = now;
         pc_status_t s;
         pc_get_status(&s);
-        for (int d = 0; d < DRIVES; d++) {
+        for (int d = 0; d < CD_DRIVE; d++) {
             if (s.writes[d] != s_space[d].writes) {
                 s_space[d].writes = s.writes[d];
                 s_space[d].waiting = true;      /* (the next second, if it stays so) */
@@ -577,6 +585,13 @@ static void run_frame(void)
 
 static bool disk_insert(int drive, const char *path)
 {
+    if (drive == CD_DRIVE) {
+        return disk_accepts(drive, path) && pc_cd_insert(path);
+    }
+    size_t n = strlen(path);
+    if (n > 4 && !strcasecmp(path + n - 4, ".iso")) {
+        return false;
+    }
     bool ok = drive >= PC_FLOPPIES ? pc_hd_insert(drive - PC_FLOPPIES, path) : pc_floppy_insert(drive, path);
     space_count(drive);
     return ok;
@@ -584,7 +599,9 @@ static bool disk_insert(int drive, const char *path)
 
 static void disk_eject(int drive)
 {
-    if (drive >= PC_FLOPPIES) {
+    if (drive == CD_DRIVE) {
+        pc_cd_eject();
+    } else if (drive >= PC_FLOPPIES) {
         pc_hd_eject(drive - PC_FLOPPIES);
     } else {
         pc_floppy_eject(drive);
@@ -594,11 +611,17 @@ static void disk_eject(int drive)
 
 static const char *disk_path(int drive)
 {
+    if (drive == CD_DRIVE) {
+        return pc_cd_path();
+    }
     return drive >= PC_FLOPPIES ? pc_hd_path(drive - PC_FLOPPIES) : pc_floppy_path(drive);
 }
 
 static bool disk_write_protected(int drive)
 {
+    if (drive == CD_DRIVE) {
+        return true;
+    }
     return drive >= PC_FLOPPIES ? pc_hd_write_protected(drive - PC_FLOPPIES) : pc_floppy_write_protected(drive);
 }
 
@@ -610,7 +633,7 @@ static bool disk_create(const char *path, uint32_t bytes)
 static const disks_config_t disks = {
     .folder = "pc",
     .extensions = extensions,
-    .description = "Disk images (.IMG, .IMA, .VFD; .HDD, .VHD hard disks)",
+    .description = "Disk images (.IMG, .IMA, .VFD; .HDD, .VHD hard disks, .ISO data CDs)",
     .title = "Disks",
     .button = "Disks",
     .nvs_namespace = "pcdisks",
@@ -620,7 +643,7 @@ static const disks_config_t disks = {
     .new_extension = ".img",
     .sizes = sizes,
     .size_count = sizeof(sizes) / sizeof(sizes[0]),
-    .max_upload = 256ull * 1024 * 1024,
+    .max_upload = 800ull * 1024 * 1024,
     .folders = true,
     .insert = disk_insert,
     .eject = disk_eject,
@@ -863,6 +886,12 @@ static void status(emu_json_t *j, int section)
     }
     for (int d = 0; d < DRIVES; d++) {
         const char *name = disks_name(d);
+        if (d == CD_DRIVE) {
+            snprintf(text, sizeof(text), "%u blocks, ATAPI", (unsigned)pc_cd_blocks());
+            emu_json_drive_space(j, drive_names[d], name, true, false, pc_cd_reads(), 0,
+                                 name ? text : NULL, 0, (uint64_t)pc_cd_blocks() * 2048);
+            continue;
+        }
         if (d >= PC_FLOPPIES) {
             snprintf(text, sizeof(text), "%u MB, cylinder %u", (unsigned)(pc_hd_size(d - PC_FLOPPIES) >> 20),
                      (unsigned)s.cylinder[d]);
