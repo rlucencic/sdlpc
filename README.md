@@ -241,6 +241,13 @@ and REM the DOS CD-ROM lines that Setup leaves in CONFIG.SYS and AUTOEXEC.BAT.
 `WIN95OSR25.hdd` is such a disk. The `pc-win95-osr25` smoke test
 (`pc-win95-osr25 = WIN95OSR25.hdd`) opens the generated CD's README.TXT on it.
 
+### More than 16 MB
+
+The 486 and the 386DX also offer **640 KB + 31 MB** and **640 KB + 63 MB**
+on the Memory row (the 286's and 386SX's 24-bit bus stops at 15 MB). DOS
+and Windows find it through the BIOS (INT 15h AH=88h, E801h, E820h):
+MS-DOS 6.22's MEM shows 64,512 KB of XMS, and Windows 95 reports 64 MB.
+
 ### Network
 
 Set **Network** to On on the setup screen (the AT, 386 and 486) for an
