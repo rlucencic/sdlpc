@@ -147,4 +147,8 @@ smoke test boots FreeDOS from a hard disk (`pc = FREEDOS13.hdd` in the Pi's
 
 9. **More than 16 MB, then Windows 98.** Done 2026-12-21: the 486's and
    386DX's Memory row offers 31 and 63 MB (esp32pc's CLAUDE.md, "The 386").
-   Left: Windows 98 SE from its CD (the user's media and key).
+   Windows 98 SE set up from its CD the same day (esp32pc's CLAUDE.md,
+   "Windows 98 SE"; `~/sdlemu/pc/WIN98.hdd`, Network on).
+10. **Windows NT 4.0 on the 486.** The user's request (2026-12-21): from
+   https://archive.org/details/win-nt-4-en-sp-6.-nt-4-alive (English, SP6).
+   The plan and what NT needs from the machine: esp32pc's `TODO.md` 8.
