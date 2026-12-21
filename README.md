@@ -188,13 +188,15 @@ Choose Typical, skip the startup floppy, and use your own product ID.
 Windows detects **Video Seven VRAM/VRAM II/1024i**. In Display Properties,
 select 256 Color and 1024 × 768 on the Settings tab, then restart.
 The desktop boots without D: afterwards. Keep the installation files
-available for adding components. A windowed MS-DOS Prompt can drop
-characters and leave marks along the top edge of the display.
+available for adding components. To open a windowed MS-DOS Prompt,
+choose Start > Run and enter `command`.
 
 For the English desktop smoke test, disable the Welcome screen at startup,
 shut down Windows, and set `pc-win95 = WIN95V7.hdd` in `~/sdlemu/smoke.conf`.
-The test opens Notepad, types text and right-clicks through the serial
-mouse. The console command `M dx dy buttons` sends relative motion with
+The `pc-win95` test opens Notepad, types text and right-clicks through
+the serial mouse. The `pc-win95-dos` test uses the same disk to scroll
+text in a DOS window and check that the desktop stays intact.
+The console command `M dx dy buttons` sends relative motion with
 button mask 1 for left, 2 for right or 0 to release both.
 
 ## How it works
