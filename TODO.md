@@ -140,5 +140,6 @@ smoke test boots FreeDOS from a hard disk (`pc = FREEDOS13.hdd` in the Pi's
    Windows 95 reads it through its own driver after Add New Hardware
    (`WIN95CD.hdd`, the `pc-win95-cd` smoke test). Windows 95 OSR 2.5
    (4.00.950 C, Internet Explorer 4) set up from its ISO through the drive
-   (`WIN95OSR25.hdd`, the `pc-win95-osr25` smoke test; README). Left: C: in
-   MS-DOS compatibility mode under both, an NE2000.
+   (`WIN95OSR25.hdd`, the `pc-win95-osr25` smoke test; README). C: in protected
+   mode under both since the same day (esp32pc's CLAUDE.md, "Windows 95's
+   own disk driver"). Left: an NE2000.
