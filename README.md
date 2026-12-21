@@ -241,6 +241,29 @@ and REM the DOS CD-ROM lines that Setup leaves in CONFIG.SYS and AUTOEXEC.BAT.
 `WIN95OSR25.hdd` is such a disk. The `pc-win95-osr25` smoke test
 (`pc-win95-osr25 = WIN95OSR25.hdd`) opens the generated CD's README.TXT on it.
 
+### Network
+
+Set **Network** to On on the setup screen (the AT, 386 and 486) for an
+NE2000 at I/O 300h, IRQ 3, connected to a private network through this
+computer: 192.0.2.0/24, with the PC at 192.0.2.15 (handed out by DHCP),
+the gateway and this computer at 192.0.2.2 (its 127.0.0.1), and DNS at
+192.0.2.3. The PC can reach this computer, the LAN and the internet with
+no setup on the host and no privileges. To reach the PC from outside,
+forward ports with `SDLPC_FORWARDS=<port>:<the PC's port>[,...]`
+(127.0.0.1 only).
+
+- **DOS**: a packet driver such as Crynwr's `NE2000 0x60 3 0x300` and
+  mTCP (`DHCP`, then `PING`, `HTGET`, `FTP`, `TELNET`); both are in
+  FreeDOS's repositories.
+- **Windows 95**: Add New Hardware finds an **NE2000 Compatible** card and
+  installs the network from the Windows CD. Add the TCP/IP protocol in
+  the Network control panel, which uses DHCP by default, and restart.
+  Choosing **Windows Logon** as the primary network logon avoids the logon
+  box at every start. `winipcfg` shows the address.
+
+`WIN95NET.hdd` is `WIN95OSR25.hdd` set up that way. The `pc-win95-net` smoke
+test (`pc-win95-net = WIN95NET.hdd`) checks its address in `winipcfg`.
+
 ## How it works
 
 ```mermaid

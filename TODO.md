@@ -142,4 +142,5 @@ smoke test boots FreeDOS from a hard disk (`pc = FREEDOS13.hdd` in the Pi's
    (4.00.950 C, Internet Explorer 4) set up from its ISO through the drive
    (`WIN95OSR25.hdd`, the `pc-win95-osr25` smoke test; README). C: in protected
    mode under both since the same day (esp32pc's CLAUDE.md, "Windows 95's
-   own disk driver"). Left: an NE2000.
+   own disk driver"). The Network row: an NE2000 on usernet, with DHCP
+   (esp32pc's CLAUDE.md, "The NE2000"; `WIN95NET.hdd`, `pc-win95-net`).

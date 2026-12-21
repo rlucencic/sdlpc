@@ -16,7 +16,9 @@ project is the glue.
 
 Keep `src/main.c` in step with esp32pc's `main/main.c`. sdlpc's own: the
 fifth drive, "CD-ROM" (`CD_DRIVE`: `.iso` images into esp32pc's `atapi.c`,
-which the boards don't build; esp32pc's CLAUDE.md, "The CD-ROM").
+which the boards don't build; esp32pc's CLAUDE.md, "The CD-ROM"), and the
+Network row (NVS `net`): the NE2000 on esp32emu's usernet (`net_start()`,
+`net_poll()` each frame; esp32pc's CLAUDE.md, "The NE2000").
 
 ## Build, run, check
 
