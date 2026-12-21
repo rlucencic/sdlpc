@@ -138,5 +138,7 @@ smoke test boots FreeDOS from a hard disk (`pc = FREEDOS13.hdd` in the Pi's
    CLAUDE.md "The CD-ROM"): the Disks page's fifth drive, "CD-ROM" (`.iso`
    files; the web page takes uploads up to 800 MB), on the AT, 386 and 486;
    Windows 95 reads it through its own driver after Add New Hardware
-   (`WIN95CD.hdd`, the `pc-win95-cd` smoke test). Left: C: in MS-DOS
-   compatibility mode under Windows 95, OSR 2.5, an NE2000.
+   (`WIN95CD.hdd`, the `pc-win95-cd` smoke test). Windows 95 OSR 2.5
+   (4.00.950 C, Internet Explorer 4) set up from its ISO through the drive
+   (`WIN95OSR25.hdd`, the `pc-win95-osr25` smoke test; README). Left: C: in
+   MS-DOS compatibility mode under both, an NE2000.

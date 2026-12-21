@@ -224,6 +224,23 @@ Audio tracks (CUE/BIN) aren't supported.
 (`pc-win95-cd = WIN95CD.hdd` in `~/sdlemu/smoke.conf`) makes its own ISO and
 opens its README.TXT in Notepad.
 
+### Windows 95 OSR 2.5 from its CD
+
+OSR 2.5 (4.00.950 C, with Internet Explorer 4) installs straight from its
+ISO. Start the 486 with a bootable MS-DOS 6.22 disk (256 MB tested) whose
+CONFIG.SYS and AUTOEXEC.BAT load a CD-ROM driver (UDVD2 and SHSUCDX from
+FreeDOS's repositories work), and the ISO in the CD-ROM drive. Run
+`D:\WIN95\SETUP`. The product key boxes move on by themselves as you type.
+Choose Typical, tick **CD-ROM Drive** on the Analyzing Your Computer page,
+and skip the startup disk. Setup finds the secondary IDE controller itself,
+so Windows uses its own CD-ROM driver after the first restart. Internet
+Explorer 4's setup follows (about 10 minutes in warp). Then set 256 colours
+and 1024 × 768 in Display Properties (Setup picks the Video Seven), restart,
+and REM the DOS CD-ROM lines that Setup leaves in CONFIG.SYS and AUTOEXEC.BAT.
+
+`WIN95OSR25.hdd` is such a disk. The `pc-win95-osr25` smoke test
+(`pc-win95-osr25 = WIN95OSR25.hdd`) opens the generated CD's README.TXT on it.
+
 ## How it works
 
 ```mermaid
