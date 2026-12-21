@@ -16,6 +16,8 @@ typedef struct {
                                Video Seven */
     uint16_t ram_kb;        /* conventional: 256, 512, 640 */
     uint16_t ext_kb;        /* extended (the 286): 0, 1024, ... */
+    uint8_t net;            /* 1: an NE2000 on esp32emu's usernet (the AT, 386 and 486; a machine's
+                               choice keeps it) */
 } settings_t;
 
 /* (2 was a Custom machine once, never with a 386: an old 2 is the XT or AT

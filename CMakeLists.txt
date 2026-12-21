@@ -30,7 +30,7 @@ target_include_directories(sdlpc PRIVATE
     src
     "${ESP32PC_DIR}/components/ibmpc/include"
     "${ESP32PC_DIR}/components/ibmpc")
-sdlemu_add_cores(sdlpc x86 upd765 emu8950 diskspace)
+sdlemu_add_cores(sdlpc x86 upd765 emu8950 diskspace usernet)
 # The web page's packer: dropped files and folders onto a FAT image
 sdlemu_embed(sdlpc "${ESP32PC_DIR}/main/web/pcfiles.js" pcfiles_js)
 target_link_libraries(sdlpc PRIVATE sdlemu)

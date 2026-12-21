@@ -22,6 +22,7 @@
 #include "pc.h"
 #include "pcfiles_js.h"
 #include "settings.h"
+#include "usernet.h"
 #include "x86.h"
 
 static const char *TAG = "main";
@@ -143,6 +144,75 @@ static void every_second(void)
     __atomic_store_n(&s_printer_tail, head, __ATOMIC_RELEASE);
 }
 
+/* ---- The NE2000 on esp32emu's usernet (the Network row; the AT, 386 and
+ * 486): 192.0.2.0/24, the gateway 192.0.2.2 this computer (its 127.0.0.1)
+ * and the way out, DNS at 192.0.2.3, the PC 192.0.2.15 (DHCP gives it);
+ * this computer's ports forwarded to the PC's (127.0.0.1 only) as
+ * SDLPC_FORWARDS lists them: <port>:<the PC's port>[,...] (none by default) ---- */
+
+static usernet_t *s_net;
+static usernet_config_t s_net_cfg;
+
+static void net_send(const uint8_t *frame, int len)
+{
+    if (s_net) {
+        usernet_from_guest(s_net, frame, len);
+    }
+}
+
+static void net_log(void *ctx, const char *text)
+{
+    (void)ctx;
+    EMU_LOGW(TAG, "%s", text);
+}
+
+static void net_stop(void)
+{
+    usernet_free(s_net);
+    s_net = NULL;
+}
+
+/* A new network for a new machine (the old one's connections end) */
+static void net_start(void)
+{
+    net_stop();
+    usernet_config_t nc = { .loopback_only = true, .log = net_log };
+    const char *spec = getenv("SDLPC_FORWARDS");
+    for (const char *p = spec; p && *p && nc.nfwd < USERNET_FORWARDS;) {
+        unsigned h, g;
+        if (sscanf(p, "%u:%u", &h, &g) == 2 && h && h < 65536 && g && g < 65536) {
+            nc.fwd[nc.nfwd].host_port = (uint16_t)h;
+            nc.fwd[nc.nfwd++].guest_port = (uint16_t)g;
+        } else {
+            EMU_LOGW(TAG, "SDLPC_FORWARDS: %s: not <port>:<the PC's port>[,...]", p);
+            break;
+        }
+        p = strchr(p, ',');
+        p = p ? p + 1 : NULL;
+    }
+    s_net_cfg = nc;
+    s_net = usernet_new(&nc);
+    if (!s_net) {
+        EMU_LOGW(TAG, "no network: usernet couldn't start");
+    }
+}
+
+/* Each frame: the sockets, then the frames the card's ring has room for */
+static void net_poll(void)
+{
+    if (!s_net) {
+        return;
+    }
+    struct timespec t;
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    usernet_poll(s_net, (uint32_t)((uint64_t)t.tv_sec * 1000u + (uint64_t)t.tv_nsec / 1000000u));
+    const uint8_t *f;
+    int n;
+    while ((n = usernet_peek(s_net, &f)) > 0 && pc_net_receive(f, n)) {
+        usernet_pop(s_net);
+    }
+}
+
 static bool start(void)
 {
     bool at = settings.cpu >= X86_80286;
@@ -189,6 +259,13 @@ static bool start(void)
         s_printer_ring = malloc(PRINTER_RING);
     }
     s_cfg.printer = s_printer_ring ? printer : NULL;
+    if (settings.net && at) {
+        net_start();
+    } else {
+        net_stop();
+    }
+    s_cfg.net_send = s_net ? net_send : NULL;
+    memcpy(s_cfg.net_mac, (const uint8_t[6]){ 0x02, 0x00, 0x4E, 0x45, 0x00, 0x01 }, 6);   /* (locally administered) */
     if (!pc_init(&s_cfg)) {
         emu_set_message("The PC could not be set up: see the log.");
         return false;
@@ -316,7 +393,7 @@ static void touchpad(int dx, int dy, uint8_t buttons)
  * Memory: the processor's. The BIOS is the built-in one (a real ROM would come with the
  * firmware: pc_config_t.bios_rom).
  */
-enum { CHOICE_MACHINE, CHOICE_PROCESSOR, CHOICE_FPU, CHOICE_VIDEO, CHOICE_MEMORY, CHOICES };
+enum { CHOICE_MACHINE, CHOICE_PROCESSOR, CHOICE_FPU, CHOICE_VIDEO, CHOICE_MEMORY, CHOICE_NETWORK, CHOICES };
 
 static const char *const machine_names[] = { "PC/XT", "PC/AT", "386", "486", "" };
 static const char *const fpu_names[] = { "Off", "On", "" };
@@ -390,6 +467,22 @@ static void video_set(int i)
     }
 }
 
+/* The Network row: an NE2000 on usernet (the AT's, 386's and 486's) */
+static const char *const network_names[] = { "Off", "On", "" }, *const network_xt_names[] = { "None", "" };
+
+static int network_get(void)
+{
+    return settings.machine != MACHINE_XT && settings.net;
+}
+
+static void network_set(int i)
+{
+    if (settings.machine != MACHINE_XT && (i == 0 || i == 1)) {
+        settings.net = (uint8_t)i;
+        settings_save();
+    }
+}
+
 static int memory_get(void)
 {
     int n;
@@ -442,6 +535,9 @@ static const char *const *choice_names(int i)
         s_video_names[n] = "";
         return s_video_names;
     }
+    if (i == CHOICE_NETWORK) {
+        return settings.machine == MACHINE_XT ? network_xt_names : network_names;
+    }
     if (i == CHOICE_MEMORY) {
         const memory_t *m = settings_memories(settings.cpu, &n);
         for (int k = 0; k < n; k++) {
@@ -461,6 +557,7 @@ static const emu_choice_t choices[CHOICES] = {
     { "Coprocessor", fpu_names, fpu_get, fpu_set, false },
     { "Video", video_names, video_get, video_set, false },
     { "Memory", default_names, memory_get, memory_set, false },
+    { "Network", network_names, network_get, network_set, false },
 };
 
 /* ---- Disks: two floppy drives, two hard disks ---- */
@@ -581,6 +678,7 @@ static void run_frame(void)
         }
     }
     pc_run_frame();
+    net_poll();
 }
 
 static bool disk_insert(int drive, const char *path)
@@ -865,6 +963,26 @@ static void status_rows(emu_json_t *j, const pc_status_t *s)
         snprintf(text + n, sizeof(text) - n, "; LPT1 (378h): PRINTER.TXT, %u bytes", (unsigned)s_printed);
     }
     emu_json_row(j, "Ports", text);
+    if (s_net && pc_net_present()) {
+        usernet_stats_t ns;
+        uint32_t sent, received;
+        usernet_stats(s_net, &ns);
+        pc_net_counts(&sent, &received);
+        int k = snprintf(text, sizeof(text), "NE2000 (300h, IRQ 3) on usernet: the PC %u.%u.%u.%u%s, the gateway "
+                         "192.0.2.2 (this computer), DNS 192.0.2.3; %u frames sent, %u received; TCP %u open",
+                         (unsigned)(ns.guest_ip >> 24), (unsigned)(ns.guest_ip >> 16 & 255),
+                         (unsigned)(ns.guest_ip >> 8 & 255), (unsigned)(ns.guest_ip & 255),
+                         ns.guest_seen ? "" : " (not seen yet)", (unsigned)sent, (unsigned)received,
+                         (unsigned)ns.tcp_open);
+        for (int i = 0; i < s_net_cfg.nfwd && k < (int)sizeof(text) - 40; i++) {
+            k += snprintf(text + k, sizeof(text) - (size_t)k, "%s%u to %u", i ? ", " : "; forwarded ",
+                          (unsigned)s_net_cfg.fwd[i].host_port, (unsigned)s_net_cfg.fwd[i].guest_port);
+        }
+        emu_json_row(j, "Network", text);
+    } else {
+        emu_json_row(j, "Network", settings.net && at ? "On, but usernet couldn't start (the log says why)"
+                                                      : "Off (the setup screen's Network row)");
+    }
 
     snprintf(text, sizeof(text), "By position (US), no Pause or Windows keys; Num Lock %s, "
              "Caps Lock %s, Scroll Lock %s", (m.shift_flags & 0x20) ? "on" : "off",

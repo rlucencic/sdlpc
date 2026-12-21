@@ -125,6 +125,9 @@ static void validate(void)
     if (settings.fpu > 1) {
         settings.fpu = 0;
     }
+    if (settings.net > 1) {
+        settings.net = 0;
+    }
     int n;
     const processor_t *p = settings_processors(settings.machine, &n);
     bool ok = false;
@@ -180,6 +183,7 @@ void settings_load(void)
     nvs_get_u8(h, "video", &settings.video);
     nvs_get_u16(h, "ram_kb", &settings.ram_kb);
     nvs_get_u16(h, "ext_kb", &settings.ext_kb);
+    nvs_get_u8(h, "net", &settings.net);
     nvs_close(h);
     settings_t before = settings;
     validate();
@@ -203,6 +207,7 @@ void settings_save(void)
     nvs_set_u8(h, "video", settings.video);
     nvs_set_u16(h, "ram_kb", settings.ram_kb);
     nvs_set_u16(h, "ext_kb", settings.ext_kb);
+    nvs_set_u8(h, "net", settings.net);
     nvs_commit(h);
     nvs_close(h);
 }
