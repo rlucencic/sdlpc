@@ -97,7 +97,8 @@ It belongs to the SDL desktop family of the ESP32 emulators:
 
 **Drives**
 - Floppies of 160 KB to 2.88 MB (`.img`, `.ima`, `.vfd`, `.flp`), hard disks (`.hdd`,
-  `.vhd`, or a large `.img`) up to 504 MB; blank ones come formatted
+  `.vhd`, or a large `.img`) up to 504 MB. The Disks page creates formatted
+  hard disks from 10 to 256 MB, rounded down to whole cylinders.
 - **Folders as hard disks**: a folder inside `~/sdlemu/pc` goes into C: or D: as a
   read-only DOS disk of its files and subfolders
 - **Files without disk images on the web page**: files, folders or a ZIP dropped on it are

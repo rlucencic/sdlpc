@@ -480,6 +480,7 @@ static const disks_size_t sizes[] = {
     { MB(32), "32 MB hard disk (FAT16: DOS 3.3 and later)" },
     { MB(64), "64 MB hard disk (FAT16: DOS 4 and later)" },
     { MB(128), "128 MB hard disk (FAT16: DOS 4 and later)" },
+    { MB(256), "256 MB hard disk (FAT16: DOS 4 and later)" },
 };
 
 /* A hard disk: .hdd, .vhd, an .img too big for a floppy, or a folder ("NAME/") */
