@@ -168,6 +168,12 @@ cmake -S . -B build -G Ninja && cmake --build build
 Images live in `~/sdlemu/pc/`, settings in `~/.config/sdlemu/settings.ini`; the inserted
 images are remembered across starts. `build/sdlpc --help` lists the options.
 
+For Windows for Workgroups 3.11 on the 486, select **Video 7 (1Mb, 1024x768
+256 colors, small fonts)** in Windows Setup using the Workgroups disks.
+To start a prepared image named `WFW311V7.hdd`, run
+`build/sdlpc -S --choice Machine=486 --choice 'Video=Video 7' ~/sdlemu/pc/WFW311V7.hdd`
+and type `win` at the DOS prompt.
+
 ## How it works
 
 ```mermaid
