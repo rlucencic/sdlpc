@@ -52,6 +52,16 @@ static const memory_t s_mem_at[] = {
     { 640, 4096, "640 KB\n+ 4 MB" },
     { 640, 15360, "640 KB\n+ 15 MB" },
 };
+/* A 32-bit bus's (the 386DX, the 486s): past 16 MB too (Windows 98's 32
+   and 64 MB) */
+static const memory_t s_mem_32[] = {
+    { 640, 0, "640 KB" },
+    { 640, 1024, "640 KB\n+ 1 MB" },
+    { 640, 4096, "640 KB\n+ 4 MB" },
+    { 640, 15360, "640 KB\n+ 15 MB" },
+    { 640, 31744, "640 KB\n+ 31 MB" },
+    { 640, 64512, "640 KB\n+ 63 MB" },
+};
 
 #define COUNT(a)    ((int)(sizeof(a) / sizeof((a)[0])))
 
@@ -75,6 +85,10 @@ const processor_t *settings_processors(int machine, int *count)
 
 const memory_t *settings_memories(int cpu, int *count)
 {
+    if (X86_BUS32(cpu)) {
+        *count = COUNT(s_mem_32);
+        return s_mem_32;
+    }
     if (cpu >= X86_80286) {
         *count = COUNT(s_mem_at);
         return s_mem_at;

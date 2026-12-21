@@ -227,15 +227,16 @@ static bool start(void)
             return false;
         }
     }
-    if (PC_PAGES(at ? PC_AT : PC_XT) > s_table_pages) {
-        void *t = alloc_table(X86_PAGES);
+    uint32_t pages = PC_PAGES_FOR(at ? PC_AT : PC_XT, settings.cpu, ext);   /* (past 16 MB: more) */
+    if (pages > s_table_pages) {
+        void *t = alloc_table(pages);
         if (t) {
             free(s_cfg.page_table);
             s_cfg.page_table = t;
-            s_table_pages = X86_PAGES;
+            s_table_pages = pages;
         }
     }
-    if (s_cfg.page_table == NULL || PC_PAGES(at ? PC_AT : PC_XT) > s_table_pages) {
+    if (s_cfg.page_table == NULL || pages > s_table_pages) {
         emu_set_message("Not enough memory for the PC.");
         return false;
     }
@@ -510,7 +511,7 @@ static void memory_set(int i)
  * the Video row's the machine (the 386's and 486's Video Seven), the
  * Coprocessor row's the 486's processor (one button: what it has)
  */
-static const char *s_processor_names[5], *s_memory_names[5], *s_video_names[6];
+static const char *s_processor_names[5], *s_memory_names[7], *s_video_names[6];
 static const char *const fpu_486_names[] = { "Built in", "" }, *const fpu_sx_names[] = { "None", "" };
 
 static const char *const *choice_names(int i)
