@@ -152,3 +152,10 @@ smoke test boots FreeDOS from a hard disk (`pc = FREEDOS13.hdd` in the Pi's
 10. **Windows NT 4.0 on the 486.** The user's request (2026-12-21): from
    https://archive.org/details/win-nt-4-en-sp-6.-nt-4-alive (English, SP6).
    The plan and what NT needs from the machine: esp32pc's `TODO.md` 8.
+   Done 2026-12-22: 1024 x 768 x 256 on the Video Seven, the NE2000 by
+   DHCP (esp32pc's CLAUDE.md, "Windows NT 4.0"); left: a smoke test.
+11. **Windows NT 3.51 with SP5 on the 386DX-33.** The user's request
+   (2026-12-22): NTWKS351.ISO from https://archive.org/details/ntwks-351_202210
+   and SP5_351I.EXE from https://archive.org/details/sp-5-351-a; 32 MB, VGA,
+   IDE disk, CD-ROM; to the desktop reporting Service Pack 5 (esp32pc's
+   `TODO.md` 9 has it as given).
