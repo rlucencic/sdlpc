@@ -159,3 +159,7 @@ smoke test boots FreeDOS from a hard disk (`pc = FREEDOS13.hdd` in the Pi's
    and SP5_351I.EXE from https://archive.org/details/sp-5-351-a; 32 MB, VGA,
    IDE disk, CD-ROM; to the desktop reporting Service Pack 5 (esp32pc's
    `TODO.md` 9 has it as given).
+   Done 2026-12-22: SP5 (build 1057) on the 386DX-33 with 31 MB, the VGA
+   and the NE2000 by DHCP; the 386 core's TF through REP fixed for its
+   Setup (esp32pc's CLAUDE.md, "Windows NT 3.51"; `~/sdlemu/pc/WINNT351.hdd`).
+   Left: a smoke test.
