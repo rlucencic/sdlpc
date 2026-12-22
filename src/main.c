@@ -248,6 +248,7 @@ static bool start(void)
     s_cfg.svga = settings.video == VIDEO_V7;
     s_cfg.conv_kb = settings.ram_kb;
     s_cfg.ext_kb = ext;
+    s_cfg.cdrom = settings.cpu >= X86_80386;   /* (the CD-ROM drive, empty: Windows 95 to NT finds it) */
     if (!s_copier_running && !s_copy_wanted) {
         s_copy_wanted = SDL_CreateSemaphore(0);
     }

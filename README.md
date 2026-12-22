@@ -206,9 +206,13 @@ IDE channel (170h, IRQ 15) for data CDs as `.iso` images. Put one in the
 **CD-ROM** drive on the Disks page, or name it on the command line after
 the hard disk:
 `build/sdlpc -S --choice Machine=486 --choice 'Video=Video 7' ~/sdlemu/pc/WIN95CD.hdd ~/sdlemu/pc/mydisc.iso`.
-The drive appears with the first image and stays, empty, after an eject,
-so start the machine with a disc in. Discs can be changed while it runs.
-Audio tracks (CUE/BIN) aren't supported.
+On the 386 and 486 the drive is there from the start, empty until a disc
+goes in, so Windows 95, 98, NT 3.51 and NT 4.0 find it without one (the
+AT's appears with the first image and stays, empty, after an eject).
+Discs can be changed and ejected while it runs. A change leaves the drive
+empty for 4.5 seconds first, as changing a disc by hand would, so that
+Windows NT notices the old one go; reading it in that time gets "not
+ready" (Retry). Audio tracks (CUE/BIN) aren't supported.
 
 - **DOS** needs a CD-ROM driver and an extension: for example
   `DEVICE=C:\UDVD2.SYS /D:SDLCD` in CONFIG.SYS and `SHSUCDX /D:SDLCD` (or
@@ -219,6 +223,9 @@ Audio tracks (CUE/BIN) aren't supported.
   finds a second **Standard IDE/ESDI Hard Disk Controller**. Click Finish,
   restart, and the disc is D: in Explorer, with no DOS drivers. With the
   DOS drivers above instead, it uses them in MS-DOS compatibility mode.
+- **Windows 98, NT 4.0 and NT 3.51** set up from their CDs use their own
+  drivers. NT 3.51 asks for a disc (Abort, Retry, Ignore) when one it was
+  reading has gone: put one in and choose Retry.
 
 `WIN95CD.hdd` is `WIN95V7.hdd` set up that way. The `pc-win95-cd` smoke test
 (`pc-win95-cd = WIN95CD.hdd` in `~/sdlemu/smoke.conf`) makes its own ISO and
