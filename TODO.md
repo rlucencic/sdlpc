@@ -153,7 +153,8 @@ smoke test boots FreeDOS from a hard disk (`pc = FREEDOS13.hdd` in the Pi's
    https://archive.org/details/win-nt-4-en-sp-6.-nt-4-alive (English, SP6).
    The plan and what NT needs from the machine: esp32pc's `TODO.md` 8.
    Done 2026-12-22: 1024 x 768 x 256 on the Video Seven, the NE2000 by
-   DHCP (esp32pc's CLAUDE.md, "Windows NT 4.0"); left: a smoke test.
+   DHCP (esp32pc's CLAUDE.md, "Windows NT 4.0"); sdlemu's `pc-nt4` smoke
+   test.
 11. **Windows NT 3.51 with SP5 on the 386DX-33.** The user's request
    (2026-12-22): NTWKS351.ISO from https://archive.org/details/ntwks-351_202210
    and SP5_351I.EXE from https://archive.org/details/sp-5-351-a; 32 MB, VGA,
@@ -161,5 +162,5 @@ smoke test boots FreeDOS from a hard disk (`pc = FREEDOS13.hdd` in the Pi's
    `TODO.md` 9 has it as given).
    Done 2026-12-22: SP5 (build 1057) on the 386DX-33 with 31 MB, the VGA
    and the NE2000 by DHCP; the 386 core's TF through REP fixed for its
-   Setup (esp32pc's CLAUDE.md, "Windows NT 3.51"; `~/sdlemu/pc/WINNT351.hdd`).
-   Left: a smoke test.
+   Setup (esp32pc's CLAUDE.md, "Windows NT 3.51"; `~/sdlemu/pc/WINNT351.hdd`,
+   the Video Seven at 1024 x 768 x 256 since); sdlemu's `pc-nt351` smoke test.
