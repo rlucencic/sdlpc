@@ -568,7 +568,7 @@ static const emu_choice_t choices[CHOICES] = {
 #define DRIVES     (CD_DRIVE + 1)
 #define MB(n)       ((uint32_t)(n) * 1024 * 1024 / 516096 * 516096)    /* whole cylinders */
 
-static const char *const extensions[] = { ".img", ".ima", ".vfd", ".flp", ".hdd", ".vhd", ".iso", NULL };
+static const char *const extensions[] = { ".img", ".ima", ".vfd", ".flp", ".hdd", ".vhd", ".iso", ".cue", NULL };
 static const char *const drive_names[DRIVES] = { "A:", "B:", "C:", "D:", "CD-ROM" };
 static const disks_size_t sizes[] = {
     { 1474560, "1.44 MB floppy (3.5\")" },
@@ -602,10 +602,15 @@ static bool hd_name(const char *name)
     return false;
 }
 
-static bool disk_accepts(int drive, const char *name)
+static bool cd_name(const char *name)
 {
     size_t n = strlen(name);
-    if (n > 4 && !strcasecmp(name + n - 4, ".iso")) {
+    return n > 4 && (!strcasecmp(name + n - 4, ".iso") || !strcasecmp(name + n - 4, ".cue"));
+}
+
+static bool disk_accepts(int drive, const char *name)
+{
+    if (cd_name(name)) {
         return drive == CD_DRIVE;
     }
     return drive != CD_DRIVE && (drive >= PC_FLOPPIES) == hd_name(name);
@@ -688,8 +693,7 @@ static bool disk_insert(int drive, const char *path)
     if (drive == CD_DRIVE) {
         return disk_accepts(drive, path) && pc_cd_insert(path);
     }
-    size_t n = strlen(path);
-    if (n > 4 && !strcasecmp(path + n - 4, ".iso")) {
+    if (cd_name(path)) {
         return false;
     }
     bool ok = drive >= PC_FLOPPIES ? pc_hd_insert(drive - PC_FLOPPIES, path) : pc_floppy_insert(drive, path);
