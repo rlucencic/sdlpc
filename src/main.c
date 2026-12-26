@@ -397,7 +397,7 @@ static void touchpad(int dx, int dy, uint8_t buttons)
  */
 enum { CHOICE_MACHINE, CHOICE_PROCESSOR, CHOICE_FPU, CHOICE_VIDEO, CHOICE_MEMORY, CHOICE_NETWORK, CHOICES };
 
-static const char *const machine_names[] = { "PC/XT", "PC/AT", "386", "486", "" };
+static const char *const machine_names[] = { "PC/XT", "PC/AT", "386", "486", "Pentium", "" };
 static const char *const fpu_names[] = { "Off", "On", "" };
 static const char *const video_names[] = { "CGA", "Hercules", "EGA", "VGA", "Video 7", "" };
 
@@ -408,7 +408,7 @@ static int machine_get(void)
 
 static void machine_set(int i)
 {
-    if (i >= MACHINE_XT && i <= MACHINE_486 && i != settings.machine) {
+    if (i >= MACHINE_XT && i <= MACHINE_PENTIUM && i != settings.machine) {
         settings_defaults(i);
         settings_save();
     }
@@ -416,12 +416,12 @@ static void machine_set(int i)
 
 static int fpu_get(void)
 {
-    return settings.machine == MACHINE_486 ? 0 : settings.fpu != 0;
+    return settings.machine >= MACHINE_486 ? 0 : settings.fpu != 0;
 }
 
 static void fpu_set(int i)
 {
-    if (settings.machine != MACHINE_486 && (i == 0 || i == 1)) {
+    if (settings.machine < MACHINE_486 && (i == 0 || i == 1)) {
         settings.fpu = (uint8_t)i;
         settings_save();
     }
@@ -527,7 +527,7 @@ static const char *const *choice_names(int i)
         return s_processor_names;
     }
     if (i == CHOICE_FPU) {
-        return settings.machine != MACHINE_486 ? NULL : settings.cpu == X86_80486SX ? fpu_sx_names : fpu_486_names;
+        return settings.machine < MACHINE_486 ? NULL : settings.cpu == X86_80486SX ? fpu_sx_names : fpu_486_names;
     }
     if (i == CHOICE_VIDEO) {
         n = settings.machine >= MACHINE_386 ? VIDEO_V7 + 1 : PC_VGA + 1;
@@ -784,8 +784,9 @@ static void status_rows(emu_json_t *j, const pc_status_t *s)
     pc_machine_t m;
     pc_get_machine(&m);
 
-    snprintf(text, sizeof(text), "%s: an %s at %u%s MHz%s%s%s <span class=\"dim\">(%.2f million instructions a "
-             "second)</span>", X86_IS486(cpu) ? "A 486" : cpu >= X86_80386 ? "A 386" : at ? "IBM PC/AT" : "IBM PC/XT",
+    snprintf(text, sizeof(text), "%s: %s %s at %u%s MHz%s%s%s <span class=\"dim\">(%.2f million instructions a "
+             "second)</span>", X86_ISP5(cpu) ? "A Pentium" : X86_IS486(cpu) ? "A 486" : cpu >= X86_80386 ? "A 386" : at ? "IBM PC/AT" : "IBM PC/XT",
+             X86_ISP5(cpu) ? "a" : "an",
              cpu == X86_80386 ? "80386DX" : pc_cpu_name(cpu), khz / 1000, khz == 4772 ? ".77" : "",
              !fpu ? "" : X86_IS486(cpu) ? " with its FPU" : cpu >= X86_80386 ? " with a 387" :
              cpu == X86_80286 ? " with a 287" : " with an 8087",

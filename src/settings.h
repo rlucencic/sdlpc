@@ -22,7 +22,7 @@ typedef struct {
 
 /* (2 was a Custom machine once, never with a 386: an old 2 is the XT or AT
    by its processor) */
-enum { MACHINE_XT, MACHINE_AT, MACHINE_386, MACHINE_486 };
+enum { MACHINE_XT, MACHINE_AT, MACHINE_386, MACHINE_486, MACHINE_PENTIUM };
 
 /* The Video row's fifth: the VGA a Video Seven's with 1 MB (pc_config_t.svga),
    the 386's and 486's only */

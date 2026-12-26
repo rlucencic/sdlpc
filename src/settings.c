@@ -36,6 +36,11 @@ static const processor_t s_486[] = {
     { X86_80486, 33000, "80486DX\n33 MHz" },
     { X86_80486DX2, 33000, "80486DX2\n66 MHz" },
 };
+static const processor_t s_pentium[] = {
+    { X86_PENTIUM, 37500, "Pentium\n75 MHz" },
+    { X86_PENTIUM, 50000, "Pentium\n100 MHz" },
+    { X86_PENTIUM, 60000, "Pentium\n120 MHz" },
+};
 
 /* The 8088 and 8086: conventional memory. The 286: 640 KB and extended
  * memory, as much as the board has room for (the MaTouch's 8 MB of PSRAM
@@ -79,6 +84,10 @@ const processor_t *settings_processors(int machine, int *count)
         *count = COUNT(s_486);
         return s_486;
     }
+    if (machine == MACHINE_PENTIUM) {
+        *count = COUNT(s_pentium);
+        return s_pentium;
+    }
     *count = COUNT(s_xt);
     return s_xt;
 }
@@ -115,6 +124,11 @@ void settings_defaults(int machine)
         settings.khz = 33000;
         settings.ram_kb = 640;
         settings.ext_kb = 15360;
+    } else if (machine == MACHINE_PENTIUM) {
+        settings.cpu = X86_PENTIUM;
+        settings.khz = 50000;
+        settings.ram_kb = 640;
+        settings.ext_kb = 64512;
     } else if (machine == MACHINE_XT) {
         settings.cpu = X86_8088;
         settings.khz = 4772;
@@ -132,7 +146,7 @@ static void validate(void)
         /* the former Custom machine: the XT or the AT by its processor */
         settings.machine = settings.cpu == X86_80286 ? MACHINE_AT : MACHINE_XT;
     }
-    if (settings.machine > MACHINE_486) {
+    if (settings.machine > MACHINE_PENTIUM) {
         settings_defaults(MACHINE_XT);
         return;
     }
@@ -175,7 +189,7 @@ static void validate(void)
 
 unsigned settings_cpu_khz(void)
 {
-    return settings.khz * (settings.cpu == X86_80486DX2 ? 2u : 1u);
+    return settings.khz * (settings.cpu >= X86_80486DX2 ? 2u : 1u);
 }
 
 bool settings_has_fpu(void)
