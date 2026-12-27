@@ -169,3 +169,10 @@ smoke test boots FreeDOS from a hard disk (`pc = FREEDOS13.hdd` in the Pi's
    and the NE2000 by DHCP; the 386 core's TF through REP fixed for its
    Setup (esp32pc's CLAUDE.md, "Windows NT 3.51"; `~/sdlemu/pc/WINNT351.hdd`,
    the Video Seven at 1024 x 768 x 256 since); sdlemu's `pc-nt351` smoke test.
+12. **Pentium (75 / 100 / 120 MHz).** Done 2026-12-26/27: "Pentium" on the
+   Machine row (75 / 100 / 120 MHz, built-in FPU, Video Seven, 63 MB
+   default RAM; `.cue` audio CDs also accepted on CD-ROM). Checked:
+   TOPBENCH 0.40c (P75 263, P100 292, P120 310), Windows 98 SE and Windows
+   NT 4.0 SP6a (4 MB PSE kernel pages, DHCP, CD-ROM), sdlemu's `pc-pentium`
+   smoke test on Pi 5, and 100% real time on Pi 5 across 75 / 100 / 120 MHz
+   (63% / 83% / 94% of a core on `BENCH.img`).

@@ -15,9 +15,10 @@ project is the glue.
 | `CMakeLists.txt` | `sdlemu_embed()` builds in esp32pc's `main/web/pcfiles.js` (the web page's packer) as `pcfiles_js` |
 
 Keep `src/main.c` in step with esp32pc's `main/main.c`. sdlpc's own: the
-fifth drive, "CD-ROM" (`CD_DRIVE`: `.iso` images into esp32pc's `atapi.c`,
-which the boards don't build; on the 386 and 486 there from power-on, empty:
-`s_cfg.cdrom`; esp32pc's CLAUDE.md, "The CD-ROM"), and the
+fifth drive, "CD-ROM" (`CD_DRIVE`: `.iso` and `.cue` audio CD images into
+esp32pc's `atapi.c`, which the boards don't build; on the 386, 486 and
+Pentium there from power-on, empty: `s_cfg.cdrom`; esp32pc's CLAUDE.md,
+"The CD-ROM"), and the
 Network row (NVS `net`): the NE2000 on esp32emu's usernet (`net_start()`,
 `net_poll()` each frame; esp32pc's CLAUDE.md, "The NE2000").
 
@@ -40,8 +41,11 @@ Windows disks and OS/2 1.1's are in `~/sdlemu/pc` (`WIN30.hdd`, `WIN31.hdd`,
 
 Checked on the Pi and Mac (headless and smoke tests): PC/XT (8088), PC/AT
 (286, 12 MHz, Windows 3.0 Standard Mode), 386 (DX-33, Video Seven 1024 x
-768 x 256, Windows 3.1 386 Enhanced Mode), and 486 (SX-25/DX-33/DX2-66,
-Windows for Workgroups 3.11, DOOM 1.1/1.9, FreeDOS 1.3); folders as drives
+768 x 256, Windows 3.1 386 Enhanced Mode, Windows NT 3.51 SP5), 486
+(SX-25/DX-33/DX2-66, Windows for Workgroups 3.11, Windows 95 RTM/OSR 2.5,
+Windows 98 SE, Windows NT 4.0 SP6a, DOOM 1.1/1.9, FreeDOS 1.3), and
+Pentium (75/100/120 MHz, 100% real time on Pi 5, TOPBENCH 263/292/310,
+Windows 98 SE, Windows NT 4.0 SP6a); folders as drives
 (`NAME/` as D: — `DIR`, subfolders, and running `.COM` programs).
 Note: "SMARTDrive: Incorrect DOS version" at boot comes from Windows 3.0
 Setup's `device=C:\WINDOWS\smartdrv.sys` in CONFIG.SYS (it refuses DOS 6.22
