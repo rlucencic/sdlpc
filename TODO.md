@@ -176,3 +176,8 @@ smoke test boots FreeDOS from a hard disk (`pc = FREEDOS13.hdd` in the Pi's
    NT 4.0 SP6a (4 MB PSE kernel pages, DHCP, CD-ROM), sdlemu's `pc-pentium`
    smoke test on Pi 5, and 100% real time on Pi 5 across 75 / 100 / 120 MHz
    (63% / 83% / 94% of a core on `BENCH.img`).
+13. **Sound Blaster 16 on 386 / 486 / Pentium.** Done 2026-12-27:
+   `s_cfg.sb16 = settings.cpu >= X86_80386` (DSP 4.05, 16-bit/8-bit stereo
+   DMA on ch 5/1, CT1745 mixer at `224h`/`225h`, `BLASTER=A220 I7 D1 H5 T6`);
+   XT/AT stays SB 2.01. Checked via `sb16_test` (114/114) and `sound.S` on
+   macOS and Pi 5.

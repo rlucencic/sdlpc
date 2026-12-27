@@ -249,6 +249,7 @@ static bool start(void)
     s_cfg.conv_kb = settings.ram_kb;
     s_cfg.ext_kb = ext;
     s_cfg.cdrom = settings.cpu >= X86_80386;   /* (the CD-ROM drive, empty: Windows 95 to NT finds it) */
+    s_cfg.sb16 = settings.cpu >= X86_80386;    /* Sound Blaster 16 (DSP 4.05, 16-bit stereo DMA, CT1745 mixer) */
     if (!s_copier_running && !s_copy_wanted) {
         s_copy_wanted = SDL_CreateSemaphore(0);
     }
