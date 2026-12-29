@@ -343,7 +343,11 @@ static const uint16_t usage_to_pc[0x68] = {
     [0x5F] = 0x47, [0x60] = 0x48, [0x61] = 0x49,                    /* keypad 7 8 9 */
     [0x62] = 0x52,      /* keypad 0 */
     [0x63] = 0x53,      /* keypad . */
+#ifdef __APPLE__
+    [0x64] = 0x29,      /* Apple ISO ` ~ (left of Z) */
+#else
     [0x64] = 0x2B,      /* non-US \ (left of Z) */
+#endif
 };
 
 /* Modifier usages $E0-$E7: LCtrl LShift LAlt LGUI RCtrl RShift RAlt RGUI
