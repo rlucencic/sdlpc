@@ -185,6 +185,6 @@ smoke test boots FreeDOS from a hard disk (`pc = FREEDOS13.hdd` in the Pi's
 ## Roadmap (2026-12-30)
 
 - [ ] Add writable folder drives.
-- [ ] Add MPU-401 / General MIDI support.
+- [x] Add MPU-401 / General MIDI support. (Done 2026-12-30: MPU-401 UART mode on `330h`/`331h` in `esp32pc` + Sound Blaster MIDI wired to TCP `127.0.0.1:2334` in `sdlpc`.)
 - [ ] Add higher-res SVGA (S3 / Cirrus / VESA LFB) for Windows 95/98/NT.
 - [ ] Add Sound Blaster Pro/16 mixer and PCI bus polish.

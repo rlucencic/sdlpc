@@ -19,6 +19,7 @@
 #include "emu/log.h"
 #include "emu/console.h"
 #include "emu/emu.h"
+#include "emu/net.h"
 #include "pc.h"
 #include "pcfiles_js.h"
 #include "settings.h"
@@ -82,6 +83,49 @@ static void picture_ready(void)
 {
     if (SDL_GetSemaphoreValue(s_copy_wanted) == 0) {
         SDL_SignalSemaphore(s_copy_wanted);
+    }
+}
+
+/* ---- MPU-401 / Sound Blaster MIDI over TCP on 127.0.0.1:2334 ---- */
+static emu_socket_t s_midi_listen = EMU_NO_SOCKET;
+static emu_socket_t s_midi_client = EMU_NO_SOCKET;
+
+static void midi_out(uint8_t byte)
+{
+    if (s_midi_client != EMU_NO_SOCKET) {
+        (void)emu_net_send(s_midi_client, &byte, 1);
+    }
+}
+
+static void midi_poll(void)
+{
+    static bool opened;
+    if (!opened) {
+        opened = true;
+        emu_socket_t fd = emu_net_listen(false, 2334, 1);
+        if (fd != EMU_NO_SOCKET) {
+            emu_net_nonblocking(fd);
+            s_midi_listen = fd;
+        }
+    }
+    if (s_midi_listen != EMU_NO_SOCKET && s_midi_client == EMU_NO_SOCKET) {
+        emu_socket_t c = emu_net_accept(s_midi_listen);
+        if (c != EMU_NO_SOCKET) {
+            emu_net_nonblocking(c);
+            s_midi_client = c;
+        }
+    }
+    if (s_midi_client != EMU_NO_SOCKET) {
+        uint8_t buf[64];
+        int n = emu_net_recv(s_midi_client, buf, sizeof(buf));
+        if (n == 0 || n == -1) {
+            emu_net_close(s_midi_client);
+            s_midi_client = EMU_NO_SOCKET;
+        } else {
+            for (int i = 0; i < n; i++) {
+                pc_midi_receive(buf[i]);
+            }
+        }
     }
 }
 
@@ -262,6 +306,7 @@ static bool start(void)
         s_printer_ring = malloc(PRINTER_RING);
     }
     s_cfg.printer = s_printer_ring ? printer : NULL;
+    s_cfg.midi = midi_out;
     if (settings.net && at) {
         net_start();
     } else {
@@ -689,6 +734,7 @@ static void run_frame(void)
             }
         }
     }
+    midi_poll();
     pc_run_frame();
     net_poll();
 }
