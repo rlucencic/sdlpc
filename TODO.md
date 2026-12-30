@@ -184,7 +184,7 @@ smoke test boots FreeDOS from a hard disk (`pc = FREEDOS13.hdd` in the Pi's
 
 ## Roadmap (2026-12-30)
 
-- [ ] Add writable folder drives.
+- [x] Add writable folder drives. (Done 2026-12-30: added sector write overlay + in-place host file persistence in `esp32pc/folder.c` and enabled writable folder drives on desktop builds in `esp32pc/disk.c`.)
 - [x] Add MPU-401 / General MIDI support. (Done 2026-12-30: MPU-401 UART mode on `330h`/`331h` in `esp32pc` + Sound Blaster MIDI wired to TCP `127.0.0.1:2334` in `sdlpc`.)
 - [ ] Add higher-res SVGA (S3 / Cirrus / VESA LFB) for Windows 95/98/NT.
 - [x] Add Sound Blaster Pro/16 mixer and PCI bus polish. (Done 2026-12-30: added SB Pro stereo/line mixer registers `0x0E`/`0x2E` alongside CT1745 SB16 mixer in `esp32pc/sound.c`, and PCI Configuration Mechanism #1 at `0xCF8-0xCFF` exposing Intel 440FX host bridge + PIIX3 ISA/IDE bridges on 386+ in `esp32pc/pc.c`.)
