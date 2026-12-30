@@ -181,3 +181,10 @@ smoke test boots FreeDOS from a hard disk (`pc = FREEDOS13.hdd` in the Pi's
    DMA on ch 5/1, CT1745 mixer at `224h`/`225h`, `BLASTER=A220 I7 D1 H5 T6`);
    XT/AT stays SB 2.01. Checked via `sb16_test` (114/114) and `sound.S` on
    macOS and Pi 5.
+
+## Roadmap (2026-12-30)
+
+- [ ] Add writable folder drives.
+- [ ] Add MPU-401 / General MIDI support.
+- [ ] Add higher-res SVGA (S3 / Cirrus / VESA LFB) for Windows 95/98/NT.
+- [ ] Add Sound Blaster Pro/16 mixer and PCI bus polish.
